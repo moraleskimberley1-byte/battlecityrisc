@@ -130,13 +130,19 @@
 .eqv WINS_TEXT_Y, 16
 .eqv WINS_TEXT_H, 5
 
+.eqv GAME_TEXT_X, 21      # Puedes ajustar esto para centrar horizontalmente
+.eqv GAME_TEXT_Y, 16      # Misma Y que antes
+.eqv GAME_TEXT_H, 5
+
  # Begin of the data section
 .data
 	color_white:	.word 0x00ffffff
 	color_black:	.word 0x00000000
 	color_red:	.word 0x00ff0000
-	color_cyan: 	.word 0x0000ffff
-	color_orange:	.word 0x00ffa500
+	color_cyan: 	.word 0x0000aaff
+	color_green:	.word 0x0017df25
+	
+	color_clay:	.word 0x00ef112d
 	
 	player_mode:	.word 0
 		
@@ -162,7 +168,7 @@ new_game:
     	li t1, ASCII_1
     	beq t0, t1, one_player_mode
     	li t1, ASCII_2
-    	beq	t0, t1, two_player_mode
+    	beq	t0, t1, .game_over_text
     	
     	li a0, 250
     	li a7, 32
@@ -182,7 +188,7 @@ new_game:
     	
     start_game:
     	sw zero, KEY_STATUS_ADDRESS, t0 # This clears the status if a key was pressed
-    
+    	
     j new_round	
 
     	
@@ -244,6 +250,10 @@ new_round:
 
 	j main_game_loop
 
+
+
+	
+	
 # Function: main_game_loop
 # This function is the main game loop of the game when playing
 #	The function does not have parameters, but due to speed internally uses the following conventions
@@ -258,6 +268,8 @@ new_round:
 # Return:
 # 	void.
 main_game_loop:
+	 
+		
 	.draw_objects:
 		jal check_collisions
 		jal move_ball
@@ -298,6 +310,7 @@ main_game_loop:
 		mv s5, a0
 		mv s1, a1
 
+	
 # Wait and read inputs
 	.begin_standby:
 		li t0, 2 # A counter is loaded for an aprox 50ms delay
@@ -320,6 +333,7 @@ main_game_loop:
 		sw zero, KEY_STATUS_ADDRESS, t1 # Clean the state that a key has been pressed
 		#j .standby
 		
+	 	
 	.end_standby:
 		j .draw_objects
 # Function: adjust_dir
@@ -585,284 +599,242 @@ end_game:
 
 	lw t0, p1_score
 	li t1, GAME_WIN_POINTS
-	bne t0, t1, .player_2_wins
+	bne t0, t1, .game_over_text
 	
-	.player_1_wins:
-		li a0, PLAYER_NUM_WIN_X
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 1
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 1
-		li a1, PLAYER_NUM_WIN_Y
-		lw a2, color_white
-		li a3, PLAYER_NUM_WIN_Y
-		addi a3, a3, PLAYER_NUM_WIN_H
-		jal draw_vertical_line
-		
-		li a0, PLAYER_NUM_WIN_X
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, PLAYER_NUM_WIN_H
-		lw a2, color_white
-		addi a3, a0, 2
-		jal draw_horizontal_line
-		j .win_p
-		
-	.player_2_wins:
-		li a0, PLAYER_NUM_WIN_X
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 1
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 1
-		li a1, PLAYER_NUM_WIN_Y
-		lw a2, color_white
-		addi a3, a0, 2
-		jal draw_horizontal_line
-		
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 4
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 1
-		lw a2, color_white
-		jal draw_point
-				
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 3
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 2
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 2
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, PLAYER_NUM_WIN_X
-		addi a0, a0, 1
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, 4
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, PLAYER_NUM_WIN_X
-		li a1, PLAYER_NUM_WIN_Y
-		addi a1, a1, PLAYER_NUM_WIN_H
-		lw a2, color_white
-		addi a3, a0, 4
-		jal draw_horizontal_line
-		
-		j .win_p
-	.win_p:
-	# The P
-		li a0, P_CHAR_WIN_X
-		li a1, P_CHAR_WIN_Y
-		lw a2, color_white
-		li a3, P_CHAR_WIN_Y
-		addi a3, a3, P_CHAR_WIN_H
-		jal draw_vertical_line
-	
-		li a0, P_CHAR_WIN_X
-		addi a0, a0, 4
-		li a1, P_CHAR_WIN_Y
-		addi a1, a1, 1
-		lw a2, color_white
-		addi a3, a1, 2
-		jal draw_vertical_line
-	
-		li a0, P_CHAR_WIN_X
-		addi a0, a0, 1
-		li a1, P_CHAR_WIN_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a0, 2
-		jal draw_horizontal_line
-	
-		li a0, P_CHAR_WIN_X
-		addi a0, a0, 1
-		li a1, P_CHAR_WIN_Y
-		lw a2, color_white
-		addi a3, a0, 3
-		jal draw_horizontal_line
-	
-	.wins:
-	# The W
-		li a0, WINS_TEXT_X
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, 2
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 1
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 2
-		li a1, WINS_TEXT_Y
-		addi a1, a1, WINS_TEXT_H
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 3
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 4
-		li a1, WINS_TEXT_Y
-		addi a1, a1, WINS_TEXT_H
-		lw a2, color_white
-		jal draw_point
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 5
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, 6
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, 2
-		jal draw_vertical_line
-		
-	# The I starts at offset 8
-.eqv I_OFFSET 8
-		li a0, WINS_TEXT_X
-		addi a0, a0, I_OFFSET
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a0, 4 
-		jal draw_horizontal_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, I_OFFSET
-		addi a0, a0, 2
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, WINS_TEXT_H
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, I_OFFSET
-		li a1, WINS_TEXT_Y
-		addi a1, a1, WINS_TEXT_H
-		lw a2, color_white
-		addi a3, a0, 4 
-		jal draw_horizontal_line
-	
-		# The N starts at offset 14
-.eqv N_OFFSET 14
 
-		li a0, WINS_TEXT_X
-		addi a0, a0, N_OFFSET
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, WINS_TEXT_H
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, N_OFFSET
-		addi a0, a0, 1
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, N_OFFSET
-		addi a0, a0, 2
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 2
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, N_OFFSET
-		addi a0, a0, 3
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 4
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
 
-		li a0, WINS_TEXT_X
-		addi a0, a0, N_OFFSET
-		addi a0, a0, 4
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, WINS_TEXT_H
-		jal draw_vertical_line
 		
-		#The S starts at offset 20
-.eqv S_OFFSET 20
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a0, 4
-		jal draw_horizontal_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		li a1, WINS_TEXT_Y
-		lw a2, color_white
-		addi a3, a1, 1
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 2
-		lw a2, color_white
-		addi a3, a0, 2
-		jal draw_horizontal_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		addi a0, a0, 2
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a0, 1
-		jal draw_horizontal_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		addi a0, a0, 4
-		li a1, WINS_TEXT_Y
-		addi a1, a1, 3
-		lw a2, color_white
-		addi a3, a1, 2
-		jal draw_vertical_line
-		
-		li a0, WINS_TEXT_X
-		addi a0, a0, S_OFFSET
-		li a1, WINS_TEXT_Y
-		addi a1, a1, WINS_TEXT_H
-		lw a2, color_white
-		addi a3, a0, 4
-		jal draw_horizontal_line
+
+
+.game_over_text:
+# G
+
+jal clear_board
+li a0, 2         # X inicial (offset 0 para G)
+li a1,10         # Y inicial
+lw a2, color_white         # Color
+addi a3, a0, 3             # X final = X + 4 (ancho 5)
+jal draw_horizontal_line   # Dibuja la línea superior de la G
+
+li a0, 2
+li a1,10
+addi a3, a1, 4   # Y final = Y + 5
+jal draw_vertical_line
+
+li a0, 2
+li a1,10
+addi a1,a1,4
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 2
+li a1,10
+addi a0,a0,2
+addi a1,a1,2
+addi a3,a0,1
+jal draw_horizontal_line
+
+li a0, 2
+li a1,10
+addi a0, a0, 3
+addi a1,a1, 2
+addi a3, a1, 2
+jal draw_vertical_line
+
+#A
+li a0, 7         # X inicial (offset 0 para G)
+li a1,10         # Y inicial
+lw a2, color_white         # Color
+addi a3, a0, 3             # X final = X + 4 (ancho 5)
+jal draw_horizontal_line
+
+li a0,7
+li a1,10
+addi a1,a1,2
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0,7
+li a1,10
+addi a3,a1,4
+jal draw_vertical_line
+
+li a0,7
+li a1,10
+addi a0,a0,3
+addi a3,a1,4
+jal draw_vertical_line
+
+#M
+li a0, 12
+li a1,10
+lw a2, color_white
+addi a3,a1,4
+jal draw_vertical_line
+
+li a0,12
+li a1,10
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0,12
+li a1,10
+addi a0,a0,3
+addi a3,a1,4
+jal draw_vertical_line
+
+li a0,12
+li a1,10
+addi a0,a0,2
+addi a3,a1,2
+jal draw_vertical_line
+
+#E
+li a0, 17         # X inicial (offset 0 para G)
+li a1,10         # Y inicial
+lw a2, color_white         # Color
+addi a3, a0, 3             # X final = X + 4 (ancho 5)
+jal draw_horizontal_line   # Dibuja la línea superior de la G
+
+li a0, 17
+li a1,10
+addi a3, a1, 4   # Y final = Y + 5
+jal draw_vertical_line
+
+li a0, 17
+li a1,10
+addi a1,a1,4
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 17
+li a1,10
+addi a1,a1,2
+addi a3,a0,1
+jal draw_horizontal_line
+
+#O
+li a0, 43
+li a1,17
+lw a2, color_white
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 43
+li a1,17
+addi a1,a1,4
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 43
+li a1,17
+addi a3,a1,3
+jal draw_vertical_line
+
+li a0, 43
+li a1,17
+addi a0,a0,3
+addi a3,a1,3
+jal draw_vertical_line
+
+#V
+li a0, 48
+li a1,17
+lw a2, color_white
+addi a3,a1,4
+jal draw_vertical_line
+
+li a0, 48
+li a1,17
+addi a0,a0,3
+addi a3,a1,2
+jal draw_vertical_line
+
+li a0, 48
+li a1,17
+addi a0,a0,2
+addi a1,a1,3
+addi a3,a1,1
+jal draw_vertical_line
+
+li a0, 48
+li a1,17
+addi a1,a1,4
+addi a3,a0,1
+jal draw_horizontal_line
+
+
+#E
+li a0, 53         # X inicial (offset 0 para G)
+li a1,17         # Y inicial
+lw a2, color_white         # Color
+addi a3, a0, 3             # X final = X + 4 (ancho 5)
+jal draw_horizontal_line   # Dibuja la línea superior de la G
+
+li a0, 53
+li a1,17
+addi a3, a1, 4   # Y final = Y + 5
+jal draw_vertical_line
+
+li a0, 53
+li a1,17
+addi a1,a1,4
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 53
+li a1,17
+addi a1,a1,2
+addi a3,a0,1
+jal draw_horizontal_line
+
+#R
+li a0, 58
+li a1,17
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 58
+li a1,17
+addi a1,a1,2
+addi a3,a0,3
+jal draw_horizontal_line
+
+li a0, 58
+li a1,17
+addi a3,a1,4
+jal draw_vertical_line
+
+li a0, 58
+li a1,17
+addi a0,a0,3
+addi a3,a1,1
+jal draw_vertical_line
+
+li a0, 58
+li a1,17
+addi a0,a0,2
+addi a1,a1,3
+addi a3,a1,0
+jal draw_vertical_line
+
+li a0, 58
+li a1,17
+addi a0,a0,3
+addi a1,a1,4
+addi a3,a1,0
+jal draw_vertical_line
+
+li a0,1
+li a1,15
+lw a2, color_green
+addi a3,a0,61
+jal draw_horizontal_line
+li a0,1
+li a1,16
+lw a2, color_clay
+addi a3,a0,61
+jal draw_horizontal_line
 
 	.pause:
 		li a0, 3000
@@ -1163,7 +1135,7 @@ draw_title_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 2
-	lw a2, color_orange
+	lw a2, color_green
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -1177,14 +1149,14 @@ draw_title_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
 	addi a1, a1, 1
-	lw a2, color_cyan
+	lw a2, color_green
 	li a3, 61
 	jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
 	addi a1, a1, 2
-	lw a2, color_orange
+	lw a2, color_cyan
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -1192,7 +1164,7 @@ draw_title_screen:
 	# The B
 	li a0, PONG_TEXT_X
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	lw a2, color_clay
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1201,7 +1173,7 @@ draw_title_screen:
 	addi a0, a0, 4
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1209,14 +1181,14 @@ draw_title_screen:
 	addi a0, a0, 1
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 3
-	lw a2, color_white
+
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
 	li a0, PONG_TEXT_X
 	addi a0, a0, 1
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1224,7 +1196,7 @@ draw_title_screen:
 	addi a0, a0, 4
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1232,7 +1204,7 @@ draw_title_screen:
 	addi a0, a0, 1
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1240,7 +1212,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 6
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1248,7 +1220,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 10
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1256,7 +1228,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 6
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 
@@ -1264,7 +1236,7 @@ draw_title_screen:
 	addi a0, a0, 6
 	li a1, PONG_TEXT_Y
 	addi a1,  a1, 4
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 			
@@ -1272,7 +1244,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 14
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1280,7 +1252,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 12
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 4
 	jal draw_horizontal_line
 
@@ -1288,7 +1260,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 20
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1296,7 +1268,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 18
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 4
 	jal draw_horizontal_line	
 	
@@ -1304,7 +1276,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 24
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1313,7 +1285,7 @@ draw_title_screen:
 	addi a0, a0, 24
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1321,7 +1293,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 28
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1330,14 +1302,14 @@ draw_title_screen:
 	addi a0, a0, 28
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 	
 	li a0, PONG_TEXT_X
 	addi a0, a0, 28
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 	
@@ -1345,7 +1317,7 @@ draw_title_screen:
 	addi a0, a0, 29
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 3
-	lw a2, color_white
+	
 	addi a3, a0, 1
 	jal draw_horizontal_line
 	
@@ -1353,7 +1325,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 36
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1362,14 +1334,14 @@ draw_title_screen:
 	addi a0, a0, 36
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 	
 	li a0, PONG_TEXT_X
 	addi a0, a0, 36
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 3
 	jal draw_horizontal_line
 	
@@ -1377,7 +1349,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 42
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1386,14 +1358,14 @@ draw_title_screen:
 	addi a0, a0, 41
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
 	li a0, PONG_TEXT_X
 	addi a0, a0, 41
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1401,7 +1373,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 47
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -1409,7 +1381,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 45
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 4
 	jal draw_horizontal_line
 	
@@ -1417,7 +1389,7 @@ draw_title_screen:
 	li a0, PONG_TEXT_X
 	addi a0, a0, 51
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1425,7 +1397,7 @@ draw_title_screen:
 	addi a0, a0, 52
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1433,7 +1405,7 @@ draw_title_screen:
 	addi a0, a0, 53
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1441,14 +1413,14 @@ draw_title_screen:
 	addi a0, a0, 53
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	addi a3, a1, 2
 	jal draw_vertical_line
 	
 	li a0, PONG_TEXT_X
 	addi a0, a0, 55
 	li a1, PONG_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1456,7 +1428,7 @@ draw_title_screen:
 	addi a0, a0, 54
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1464,7 +1436,7 @@ draw_title_screen:
 	addi a0, a0, 53
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
@@ -1472,7 +1444,7 @@ draw_title_screen:
 	addi a0, a0, 57
 	li a1, PONG_TEXT_Y
 	addi a1, a1, 6
-	lw a2, color_white
+	
 	jal draw_point
 	
 	
@@ -1699,7 +1671,7 @@ draw_title_screen:
 	#The k
 	li a0, NAME_TEXT_X
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	lw a2, color_cyan
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 		
@@ -1707,55 +1679,55 @@ draw_title_screen:
 	addi a0, a0, 1
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 2
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 3
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 3
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 3
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 3
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 3
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	jal draw_point
 	
 	# The I
 	li a0, NAME_TEXT_X
 	addi a0, a0, 6
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 5
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1763,7 +1735,7 @@ draw_title_screen:
 	addi a0, a0, 5
 	li a1, NAME_TEXT_Y
 	addi a1, a1, NAME_TEXT_H
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1771,48 +1743,48 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 9
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 15
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 10
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 11
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 12
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 13
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 14
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+
 	jal draw_point
 	
 	#the -
@@ -1828,14 +1800,14 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 23
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	lw a2, color_green
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 24
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1843,7 +1815,7 @@ draw_title_screen:
 	addi a0, a0, 24
 	li a1, NAME_TEXT_Y
 	addi a1, a1, NAME_TEXT_H
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1851,35 +1823,35 @@ draw_title_screen:
 	addi a0, a0, 26
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 3
-	lw a2, color_white
+	
 	jal draw_point
 
 	li a0, NAME_TEXT_X
 	addi a0, a0, 26
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 		
 	li a0, NAME_TEXT_X
 	addi a0, a0, 25
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	#the A
 	li a0, NAME_TEXT_X
 	addi a0, a0, 28
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 
 	li a0, NAME_TEXT_X
 	addi a0, a0, 31
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 
@@ -1887,14 +1859,14 @@ draw_title_screen:
 	addi a0, a0, 28
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 28
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1902,14 +1874,14 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 33
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 33
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1917,7 +1889,7 @@ draw_title_screen:
 	addi a0, a0, 33
 	li a1, NAME_TEXT_Y
 	addi a1, a1, NAME_TEXT_H
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -1925,42 +1897,42 @@ draw_title_screen:
 	addi a0, a0, 36
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 3
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 36
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 34
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 35
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	# The R
 	li a0, NAME_TEXT_X
 	addi a0, a0, 40
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 38
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
@@ -1974,28 +1946,28 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 39
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	lw a2, color_green
 	jal draw_point
 
 	li a0, NAME_TEXT_X
 	addi a0, a0, 39
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	# The I
 	li a0, NAME_TEXT_X
 	addi a0, a0, 42
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 43
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
@@ -2003,7 +1975,7 @@ draw_title_screen:
 	addi a0, a0, 42
 	li a1, NAME_TEXT_Y
 	addi a1, a1, NAME_TEXT_H
-	lw a2, color_white
+	
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -2011,41 +1983,41 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 46
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 47
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 48
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 47
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 47
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	jal draw_point	
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 48
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	jal draw_point		
 	
 	# The L
@@ -2053,7 +2025,7 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 50
 	li a1, NAME_TEXT_Y
-	lw a2, color_white
+	
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
@@ -2061,14 +2033,14 @@ draw_title_screen:
 	addi a0, a0, 51
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	jal draw_point
 	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 52
 	li a1, NAME_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
+	
 	jal draw_point
 			
 			
