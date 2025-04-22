@@ -29,6 +29,7 @@
 .eqv TOTAL_PIXELS, 8192 # The total ammount of pixels in the screen
 .eqv FOUR_BYTES, 4 # The displacement in memory is done words which equals four bytes
 
+
 .eqv TITLE_SCREEN_FIRST_LINE_ROW_Y, 1
 .eqv TITLE_SCREEN_SECOND_LINE_ROW_Y, 12
 
@@ -44,10 +45,21 @@
 .eqv NAME_TEXT_Y 24
 .eqv NAME_TEXT_H, 4
 
+.eqv LEVEL_TEXT_X, 3
+.eqv LEVEL_TEXT_Y, 10
+.eqv LEVEL_TEXT_H, 6
+
 .eqv KEY_INPUT_ADDRESS 0xFFFF0004
 .eqv KEY_STATUS_ADDRESS 0xFFFF0000
-# For reference of those addreses check https://www.it.uu.se/education/course/homepage/os/vt18/module-1/memory-mapped-io/
 
+# Constantes para la rutina
+.eqv UnitWidth 8
+.eqv UnitHeight, 8
+.eqv DisplayWidth, 512
+.eqv DisplayHeight, 256
+.eqv BlockSize, 10      # Anchura del permetro en bloques
+
+# For reference of those addreses check https://www.it.uu.se/education/course/homepage/os/vt18/module-1/memory-mapped-io/
 .eqv ASCII_1 0x00000031
 .eqv ASCII_2 0x00000032
 
@@ -56,6 +68,9 @@
 .eqv MOV_RIGHT 3
 .eqv MOV_LEFT 4
 .eqv MOV_STAY 0
+.eqv draw_tank 5
+.eqv draw_bullet 6
+
 
 .eqv INITIAL_PADDLE_POSITION 13
 
@@ -113,8 +128,9 @@
 
 .eqv ASCII_W 119 #w
 .eqv ASCII_S 115 #s
-.eqv ASCII_O 97  #a
-.eqv ASCII_L 100 #d
+.eqv ASCII_A 97  #a
+.eqv ASCII_D 100 #d
+.eqv ASCII_T 116 #para tirar la bomba
 
 # The coordinmates of the end game screen
 
@@ -141,6 +157,28 @@
 	color_red:	.word 0x00ff0000
 	color_cyan: 	.word 0x0000aaff
 	color_green:	.word 0x0017df25
+	color_brown:    .word 0x008B4513
+	color_orange:	.word 0x00ffa500
+	color_gray:	.word 0x00808080
+	color_rosa:     .word 0xFF4080
+	color_piel:	.word 0x00F5E49C
+	color_dest:	.word 0x0087CEEB
+	color_blue:	.word 0x002596BE
+	color_yellow:	.word 0x00FFFC4E
+	color_purple:	.word 0x00B74EFF
+	color_dark_blue:.word 0x0015127D
+	
+	base_enemy_color: .word 0x006F3198
+	#Morado
+	color_enemy_1:  .word 0x006F3198
+	#Verde
+	color_enemy_2:	.word 0x0022B14C
+	#Naranja
+	color_enemy_3:	.word 0x00FF7E00
+	
+	color_powerup_speed:	.word 0x00F32C2C
+	color_powerup_add:	.word 0x00F42424
+	color_powerup_range:	.word 0x00F71A1A
 	
 	color_clay:	.word 0x00ef112d
 	
@@ -155,10 +193,21 @@
 	computer_speed:	.word 0		#Used after first collision
 	level:		.word 6		
 	
+	life1_x: .word 1
+	life1_y: .word 1
+	life2_x: .word 3
+	life2_y: .word 1
+	life3_x: .word 5
+	life3_y: .word 1
+	
+	contador_vidas: .word 3
+	
 	
 .text
 
 new_game:
+	li a0, 3
+	sw a0, contador_vidas, t2
 	
 	jal clear_board
 	jal draw_title_screen
@@ -167,8 +216,6 @@ new_game:
     	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
     	li t1, ASCII_1
     	beq t0, t1, one_player_mode
-    	li t1, ASCII_2
-    	beq	t0, t1, .game_over_text
     	
     	li a0, 250
     	li a7, 32
@@ -179,18 +226,23 @@ new_game:
     one_player_mode:
     	li t0, 1
     	sw t0, player_mode, t1
-    	j start_game
-    
-    two_player_mode:
-    	li t0, 2
-    	sw t0, player_mode, t1
+    	#jal draw_level_screen
+
     	j start_game
     	
     start_game:
     	sw zero, KEY_STATUS_ADDRESS, t0 # This clears the status if a key was pressed
     	
     j new_round	
-
+    
+    play:
+    	li t0, 1
+    	sw t0, player_mode, t1
+    
+ 
+    	sw zero, KEY_STATUS_ADDRESS, t0 # This clears the status if a key was pressed
+    
+    j new_game
     	
 # Function: new_round
 #	The function does not have parameters, but due to speed internally uses the following convention
@@ -271,6 +323,10 @@ main_game_loop:
 	 
 		
 	.draw_objects:
+	#DIBUJAR LOS ELEMENTOS DEL MAPA
+		jal draw_tilesMetal1
+		jal draw_tilesBrick1
+		jal barreras_laterales
 		jal check_collisions
 		jal move_ball
 		
@@ -278,7 +334,7 @@ main_game_loop:
 		mv a1, s4
 		lw a2, color_red
 		mv a3, s0
-		jal draw_paddle
+		#jal draw_paddle
 		mv s4, a0
 		mv s0, a1
 	
@@ -306,7 +362,7 @@ main_game_loop:
 		mv a1, s5
 		lw a2, color_red
 		mv a3, s1
-		jal draw_paddle
+		#jal draw_paddle
 		mv s5, a0
 		mv s1, a1
 
@@ -357,15 +413,15 @@ adjust_dir:
 		j .adjust_dir_done
 	
 	.adjust_dir_right_up:
-		li t1, ASCII_O
+		li t1, ASCII_A
 		bne t0, t1, .adjust_dir_right_down
-		li s1, MOV_UP
+		li s1, MOV_RIGHT
 		j .adjust_dir_done
 		
 	.adjust_dir_right_down:
-		li t1, ASCII_L
+		li t1, ASCII_D
 		bne t0, t1, .adjust_dir_none
-		li s1, MOV_DOWN
+		li s1, MOV_LEFT
 		j .adjust_dir_done
 		
 	.adjust_dir_none:
@@ -541,7 +597,7 @@ move_ball:
 	.no_y_change:
 		mv a0, s6
 		mv a1, s7	
-		lw a2, color_white
+		lw a2, color_white #color del jugador
 		jal draw_point
 			
 	lw ra, 0(sp)
@@ -561,7 +617,7 @@ p1_loses_round:
 	
 	lw t0, p2_score
 	li t1, GAME_WIN_POINTS
-	beq t0, t1, end_game
+	beq t0, t1, game_over
 	
 	j play_point_sound
 	
@@ -578,7 +634,7 @@ p2_loses_round:
 		
 	lw t0, p1_score
 	li t1, GAME_WIN_POINTS
-	beq t0 ,t1, end_game
+	beq t0 ,t1,game_over
 		
 	j play_point_sound
 	
@@ -594,248 +650,243 @@ play_point_sound:
 	j new_round
 		
 	
-end_game:
-	jal clear_board
+#end_game:
+	#jal clear_board
 
-	lw t0, p1_score
-	li t1, GAME_WIN_POINTS
-	bne t0, t1, .game_over_text
+	#lw t0, p1_score
+	#li t1, GAME_WIN_POINTS
+	#bne t0, t1, .game_over_text
 	
 
+draw_game_over:
+	# G
+	
+	jal clear_board
+	li a0, 2         # X inicial (offset 0 para G)
+	li a1,10         # Y inicial
+	lw a2, color_white         # Color
+	addi a3, a0, 3             # X final = X + 4 (ancho 5)
+	jal draw_horizontal_line   # Dibuja la línea superior de la G
+	
+	li a0, 2
+	li a1,10
+	addi a3, a1, 4   # Y final = Y + 5
+	jal draw_vertical_line
 
-		
-
-
-.game_over_text:
-# G
-
-jal clear_board
-li a0, 2         # X inicial (offset 0 para G)
-li a1,10         # Y inicial
-lw a2, color_white         # Color
-addi a3, a0, 3             # X final = X + 4 (ancho 5)
-jal draw_horizontal_line   # Dibuja la línea superior de la G
-
-li a0, 2
-li a1,10
-addi a3, a1, 4   # Y final = Y + 5
-jal draw_vertical_line
-
-li a0, 2
-li a1,10
-addi a1,a1,4
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 2
-li a1,10
-addi a0,a0,2
-addi a1,a1,2
-addi a3,a0,1
-jal draw_horizontal_line
-
-li a0, 2
-li a1,10
-addi a0, a0, 3
-addi a1,a1, 2
-addi a3, a1, 2
-jal draw_vertical_line
-
-#A
-li a0, 7         # X inicial (offset 0 para G)
-li a1,10         # Y inicial
-lw a2, color_white         # Color
-addi a3, a0, 3             # X final = X + 4 (ancho 5)
-jal draw_horizontal_line
-
-li a0,7
-li a1,10
-addi a1,a1,2
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0,7
-li a1,10
-addi a3,a1,4
-jal draw_vertical_line
-
-li a0,7
-li a1,10
-addi a0,a0,3
-addi a3,a1,4
-jal draw_vertical_line
-
-#M
-li a0, 12
-li a1,10
-lw a2, color_white
-addi a3,a1,4
-jal draw_vertical_line
-
-li a0,12
-li a1,10
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0,12
-li a1,10
-addi a0,a0,3
-addi a3,a1,4
-jal draw_vertical_line
-
-li a0,12
-li a1,10
-addi a0,a0,2
-addi a3,a1,2
-jal draw_vertical_line
-
-#E
-li a0, 17         # X inicial (offset 0 para G)
-li a1,10         # Y inicial
-lw a2, color_white         # Color
-addi a3, a0, 3             # X final = X + 4 (ancho 5)
-jal draw_horizontal_line   # Dibuja la línea superior de la G
-
-li a0, 17
-li a1,10
-addi a3, a1, 4   # Y final = Y + 5
-jal draw_vertical_line
-
-li a0, 17
-li a1,10
-addi a1,a1,4
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 17
-li a1,10
-addi a1,a1,2
-addi a3,a0,1
-jal draw_horizontal_line
-
-#O
-li a0, 43
-li a1,17
-lw a2, color_white
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 43
-li a1,17
-addi a1,a1,4
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 43
-li a1,17
-addi a3,a1,3
-jal draw_vertical_line
-
-li a0, 43
-li a1,17
-addi a0,a0,3
-addi a3,a1,3
-jal draw_vertical_line
-
-#V
-li a0, 48
-li a1,17
-lw a2, color_white
-addi a3,a1,4
-jal draw_vertical_line
-
-li a0, 48
-li a1,17
-addi a0,a0,3
-addi a3,a1,2
-jal draw_vertical_line
-
-li a0, 48
-li a1,17
-addi a0,a0,2
-addi a1,a1,3
-addi a3,a1,1
-jal draw_vertical_line
-
-li a0, 48
-li a1,17
-addi a1,a1,4
-addi a3,a0,1
-jal draw_horizontal_line
-
-
-#E
-li a0, 53         # X inicial (offset 0 para G)
-li a1,17         # Y inicial
-lw a2, color_white         # Color
-addi a3, a0, 3             # X final = X + 4 (ancho 5)
-jal draw_horizontal_line   # Dibuja la línea superior de la G
-
-li a0, 53
-li a1,17
-addi a3, a1, 4   # Y final = Y + 5
-jal draw_vertical_line
-
-li a0, 53
-li a1,17
-addi a1,a1,4
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 53
-li a1,17
-addi a1,a1,2
-addi a3,a0,1
-jal draw_horizontal_line
-
-#R
-li a0, 58
-li a1,17
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 58
-li a1,17
-addi a1,a1,2
-addi a3,a0,3
-jal draw_horizontal_line
-
-li a0, 58
-li a1,17
-addi a3,a1,4
-jal draw_vertical_line
-
-li a0, 58
-li a1,17
-addi a0,a0,3
-addi a3,a1,1
-jal draw_vertical_line
-
-li a0, 58
-li a1,17
-addi a0,a0,2
-addi a1,a1,3
-addi a3,a1,0
-jal draw_vertical_line
-
-li a0, 58
-li a1,17
-addi a0,a0,3
-addi a1,a1,4
-addi a3,a1,0
-jal draw_vertical_line
-
-li a0,1
-li a1,15
-lw a2, color_green
-addi a3,a0,61
-jal draw_horizontal_line
-li a0,1
-li a1,16
-lw a2, color_clay
-addi a3,a0,61
-jal draw_horizontal_line
-
+	li a0, 2
+	li a1,10
+	addi a1,a1,4
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1,10
+	addi a0,a0,2
+	addi a1,a1,2
+	addi a3,a0,1
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1,10
+	addi a0, a0, 3
+	addi a1,a1, 2
+	addi a3, a1, 2
+	jal draw_vertical_line
+	
+	#A
+	li a0, 7         # X inicial (offset 0 para G)
+	li a1,10         # Y inicial
+	lw a2, color_white         # Color
+	addi a3, a0, 3             # X final = X + 4 (ancho 5)
+	jal draw_horizontal_line
+	
+	li a0,7
+	li a1,10
+	addi a1,a1,2
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0,7
+	li a1,10
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	li a0,7
+	li a1,10
+	addi a0,a0,3
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	#M
+	li a0, 12
+	li a1,10
+	lw a2, color_white
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	li a0,12
+	li a1,10
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0,12
+	li a1,10
+	addi a0,a0,3
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	li a0,12
+	li a1,10
+	addi a0,a0,2
+	addi a3,a1,2
+	jal draw_vertical_line
+	
+	#E
+	li a0, 17         # X inicial (offset 0 para G)
+	li a1,10         # Y inicial
+	lw a2, color_white         # Color
+	addi a3, a0, 3             # X final = X + 4 (ancho 5)
+	jal draw_horizontal_line   # Dibuja la línea superior de la G
+	
+	li a0, 17
+	li a1,10
+	addi a3, a1, 4   # Y final = Y + 5
+	jal draw_vertical_line
+	
+	li a0, 17
+	li a1,10
+	addi a1,a1,4
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 17
+	li a1,10
+	addi a1,a1,2
+	addi a3,a0,1
+	jal draw_horizontal_line
+	
+	#O
+	li a0, 43
+	li a1,17
+	lw a2, color_white
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 43
+	li a1,17
+	addi a1,a1,4
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 43
+	li a1,17
+	addi a3,a1,3
+	jal draw_vertical_line
+	
+	li a0, 43
+	li a1,17
+	addi a0,a0,3
+	addi a3,a1,3
+	jal draw_vertical_line
+	
+	#V
+	li a0, 48
+	li a1,17
+	lw a2, color_white
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	li a0, 48
+	li a1,17
+	addi a0,a0,3
+	addi a3,a1,2
+	jal draw_vertical_line
+	
+	li a0, 48
+	li a1,17
+	addi a0,a0,2
+	addi a1,a1,3
+	addi a3,a1,1
+	jal draw_vertical_line
+	
+	li a0, 48
+	li a1,17
+	addi a1,a1,4
+	addi a3,a0,1
+	jal draw_horizontal_line	
+	
+	#E
+	li a0, 53         # X inicial (offset 0 para G)
+	li a1,17         # Y inicial
+	lw a2, color_white         # Color
+	addi a3, a0, 3             # X final = X + 4 (ancho 5)
+	jal draw_horizontal_line   # Dibuja la línea superior de la G
+	
+	li a0, 53
+	li a1,17
+	addi a3, a1, 4   # Y final = Y + 5
+	jal draw_vertical_line
+	
+	li a0, 53
+	li a1,17
+	addi a1,a1,4
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 53
+	li a1,17
+	addi a1,a1,2
+	addi a3,a0,1
+	jal draw_horizontal_line
+	
+	#R
+	li a0, 58
+	li a1,17
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 58
+	li a1,17
+	addi a1,a1,2
+	addi a3,a0,3
+	jal draw_horizontal_line
+	
+	li a0, 58
+	li a1,17
+	addi a3,a1,4
+	jal draw_vertical_line
+	
+	li a0, 58
+	li a1,17
+	addi a0,a0,3
+	addi a3,a1,1
+	jal draw_vertical_line
+	
+	li a0, 58
+	li a1,17
+	addi a0,a0,2
+	addi a1,a1,3
+	addi a3,a1,0
+	jal draw_vertical_line
+	
+	li a0, 58
+	li a1,17
+	addi a0,a0,3
+	addi a1,a1,4
+	addi a3,a1,0
+	jal draw_vertical_line
+	
+	li a0,1
+	li a1,15
+	lw a2, color_green
+	addi a3,a0,61
+	jal draw_horizontal_line
+	li a0,1
+	li a1,16
+	lw a2, color_clay
+	addi a3,a0,61
+	jal draw_horizontal_line
+	
 	.pause:
 		li a0, 3000
 		li a7, 32	
@@ -862,9 +913,830 @@ jal draw_horizontal_line
 		jal clear_board
 		
 		j new_game
-	
-	
 
+draw_level_screen:
+	jal clear_board
+	
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 4
+	lw a2, color_cyan
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 5
+	lw a2, color_green
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 6
+	lw a2, color_red
+	li a3, 61
+	jal draw_horizontal_line
+	
+	#L
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 11
+	li a1, LEVEL_TEXT_Y
+	lw a2, color_white
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 11
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	
+	addi a3, a0, 2
+	jal draw_horizontal_line
+	
+	#The E
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 15
+	li a1, LEVEL_TEXT_Y
+	
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 15
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	
+	addi a3, a0, 3
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 15
+	li a1, LEVEL_TEXT_Y
+	
+	addi a3, a0, 3
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 16
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	
+	addi a3, a0, 1
+	jal draw_horizontal_line
+	
+	#V
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 20
+	li a1, LEVEL_TEXT_Y
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 20
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 21
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 22
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 23
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 24
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 5
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 25
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 26
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 27
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 28
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 28
+	li a1, LEVEL_TEXT_Y
+
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	#The E
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 30
+	li a1, LEVEL_TEXT_Y
+	
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 30
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	
+	addi a3, a0, 3
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 30
+	li a1, LEVEL_TEXT_Y
+	
+	addi a3, a0, 3
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 31
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	
+	addi a3, a0, 1
+	jal draw_horizontal_line
+	
+	#L
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 35
+	li a1, LEVEL_TEXT_Y
+	
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 35
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	
+	addi a3, a0, 2
+	jal draw_horizontal_line
+	
+	#1
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 42
+	li a1, LEVEL_TEXT_Y
+	
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 40
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	
+	addi a3, a0, 4
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 40
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 41
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 42
+	li a1, LEVEL_TEXT_Y
+	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 19
+	lw a2, color_cyan
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 18
+	lw a2, color_green
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 17
+	lw a2, color_red
+	li a3, 61
+	jal draw_horizontal_line
+	
+	lw ra, 0(sp)
+	addi sp, sp, 4
+	
+	jr ra 
+	
+barreras_laterales:
+	
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+#-------------------Barreras laterales-------------------		
+	li a0, 0     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31   #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 1    #posicion en x
+	li a1, 4   #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 2    #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 63     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+
+	
+	li a0, 62     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 61     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 60     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 59     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 58     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 57     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 56     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 55     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 54     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 53     #posicion en x
+	li a1, 4    #donde termina la barra en y
+	lw a2, color_white #color del pixel
+	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+
+#-------------------Barreras superiores-------------------	
+	li a0, 0 #inicio posicion en x
+	li a1, 0 #posicion en y
+	lw a2, color_white
+	li a3, 63 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 1 #posicion en y
+	lw a2, color_white
+	li a3, 63 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 2 #posicion en y
+	lw a2, color_white
+	li a3, 63 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 3 #posicion en y
+	lw a2, color_white
+	li a3, 63 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 31 #posicion en y
+	lw a2, color_white
+	li a3, 62 #fin posicion en x
+	jal draw_horizontal_line
+	
+		
+	li a0, 0 #inicio posicion en x
+	li a1, 30 #posicion en y
+	lw a2, color_white
+	li a3, 62 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 29 #posicion en y
+	lw a2, color_white
+	li a3, 62 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 0 #inicio posicion en x
+	li a1, 28 #posicion en y
+	lw a2, color_white
+	li a3, 62 #fin posicion en x
+	jal draw_horizontal_line
+	
+	lw ra, 0(sp)
+	addi sp, sp, 4
+	
+	jr ra
+
+
+ game_over:
+	
+	jal clear_board
+	jal draw_game_over
+	
+	select:
+    	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
+    	li t1, ASCII_2
+    	beq t0, t1, play
+    	   	
+    	li a0, 250
+    	li a7, 32
+    	ecall
+    	
+    	j select # If a key was not pressed go back to the loop
+draw_aguila:
+	lw a2, color_rosa
+	li a0, 27
+    	li a1, 26
+    	jal draw_point
+    	
+draw_tilesBrick1:
+    	addi sp, sp, -4      # Reserva espacio para guardar ra
+	sw ra, 0(sp)         # Guarda ra en el stack
+
+	# Usa color_dest en lugar de color_white
+	lw a2, color_brown
+    
+	# Primer grupo de coordenadas
+	#puntos
+	#izquierda
+    	li a1, 14#y
+    	li a0, 6#x
+    	jal draw_point
+    	li a1, 14
+    	li a0, 7
+    	jal draw_point
+    	
+    	li a1, 18#y
+    	li a0, 6#x
+    	jal draw_point
+    	li a1, 18
+    	li a0, 7
+    	jal draw_point
+    	
+    	#derecha
+    	li a1, 14
+    	li a0, 49
+    	jal draw_point
+    	li a1, 14
+    	li a0, 50
+    	jal draw_point
+    	
+    	li a1, 18
+    	li a0, 49
+    	jal draw_point
+
+    	li a1, 18
+    	li a0, 50
+    	jal draw_point
+
+    # Segundo grupo de coordenadas
+    	#cajas de la primera columna
+    	li a0, 10#x
+    	li a1, 6#y
+    	jal draw_box
+
+    	li a0, 10
+    	li a1, 8
+    	jal draw_box
+    	
+    	li a0, 10
+    	li a1, 10
+    	jal draw_box
+
+	li a0, 10
+    	li a1, 24
+    	jal draw_box
+    	
+    	li a0, 10
+    	li a1, 22
+    	jal draw_box
+	
+	#cajas de la segunda columna
+    	li a0, 14
+    	li a1, 6
+    	jal draw_box
+
+    	li a0, 14
+    	li a1, 8
+    	jal draw_box
+    	
+    	li a0, 14
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 14
+    	li a1, 22
+    	jal draw_box
+    	
+    	li a0, 14
+    	li a1, 24
+    	jal draw_box
+
+    	#tercera columna
+    	li a0, 18
+    	li a1, 6
+    	jal draw_box
+	
+	li a0, 18
+    	li a1, 8
+    	jal draw_box
+    	
+    	li a0, 18
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 18
+    	li a1, 22
+    	jal draw_box
+
+    	li a0, 18
+    	li a1, 24
+    	jal draw_box
+    	
+	# cruz
+    	li a0, 10
+    	li a1, 16
+    	jal draw_box
+	
+	li a0, 12
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 14
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 16
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 16
+    	li a1, 14
+    	jal draw_box
+    	
+    	li a0, 16
+    	li a1, 18
+    	jal draw_box
+    	
+    	li a0, 18
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 12
+    	li a1, 14
+    	jal draw_box
+    	
+    	li a0, 12
+    	li a1, 18
+    	jal draw_box
+    	
+    	li a0, 34
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 36
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 38
+    	li a1, 16
+    	jal draw_box
+	
+	li a0, 40
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 42
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 44
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 36
+    	li a1, 14
+    	jal draw_box
+  
+    	li a0, 36
+    	li a1, 18
+    	jal draw_box
+
+	li a0, 40
+    	li a1, 18
+    	jal draw_box
+    	li a0, 40
+    	li a1, 14
+    	jal draw_box
+    	
+    	li a0, 44
+    	li a1, 18
+    	jal draw_box
+    	li a0, 44
+    	li a1, 14
+    	jal draw_box
+
+    	#4 columna
+    	lw a2, color_brown
+    	li a0, 22
+    	li a1, 6
+    	jal draw_box
+    	li a0, 22
+    	li a1, 8
+    	jal draw_box
+    	li a0, 22
+    	li a1, 10
+    	jal draw_box
+    	li a0, 22
+    	li a1, 14
+    	jal draw_box
+    	li a0, 22
+    	li a1, 18
+    	jal draw_box
+    	
+    	#5 columna
+    	li a0, 26
+    	li a1, 6
+    	jal draw_box
+    	li a0, 26
+    	li a1, 8
+    	jal draw_box
+    	li a0, 26
+    	li a1, 10
+    	jal draw_box
+    	li a0, 26
+    	li a1, 12
+    	jal draw_box
+    	li a0, 26
+    	li a1, 16
+    	jal draw_box
+    	li a0, 26
+    	li a1, 18
+    	jal draw_box
+    	#6 columna
+    	li a0, 30
+    	li a1, 6
+    	jal draw_box
+    	li a0, 30
+    	li a1, 8
+    	jal draw_box
+    	li a0, 30
+    	li a1, 10
+    	jal draw_box
+    	li a0, 30
+    	li a1, 14
+    	jal draw_box
+    	li a0, 30
+    	li a1, 18
+    	jal draw_box
+    	#7 columna
+    	li a0, 34
+    	li a1, 6
+    	jal draw_box
+    	
+    	li a0, 34
+    	li a1, 8
+    	jal draw_box	
+
+    	li a0, 34	
+    	li a1, 10
+    	jal draw_box
+
+    	li a0, 34
+    	li a1, 22
+    	jal draw_box
+
+    	li a0, 34
+    	li a1, 24
+    	jal draw_box
+
+#8 columna
+    	li a0, 38
+    	li a1, 6
+    	jal draw_box
+
+    	li a0, 38
+    	li a1, 8
+    	jal draw_box	
+
+    	li a0, 38	
+    	li a1, 10
+    	jal draw_box
+
+    	li a0, 38
+    	li a1, 22
+    	jal draw_box
+
+    	li a0, 38
+    	li a1, 24
+    	jal draw_box
+
+#9 columna
+    	li a0, 42
+    	li a1, 6
+    	jal draw_box
+
+    	li a0, 42
+    	li a1, 8
+    	jal draw_box	
+
+    	li a0, 42	
+    	li a1, 10
+    	jal draw_box
+
+    	li a0, 42
+    	li a1, 22
+    	jal draw_box
+
+    	li a0, 42
+    	li a1, 24
+    	jal draw_box
+    	
+#9 columna
+    	li a0, 46
+    	li a1, 6
+    	jal draw_box
+
+    	li a0, 46
+    	li a1, 8
+    	jal draw_box	
+
+    	li a0, 46
+    	li a1, 10
+    	jal draw_box
+
+    	li a0, 46
+    	li a1, 22
+    	jal draw_box
+
+    	li a0, 46
+    	li a1, 24
+    	jal draw_box
+    	
+	#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
+    
+    	#Coordenadas de los powerups
+    	lw a2, color_white
+    	li a0, 50
+    	li a1, 8
+    	jal draw_box
+    
+    	li a0, 5
+    	li a1, 10
+    	jal draw_box
+    
+
+    	# Fin de los puntos adicionales
+
+    	lw ra, 0(sp)         # Restaura ra del stack
+    	addi sp, sp, 4       # Libera el espacio reservado en el stack
+    	jr ra       	
+    
+    
 # Function: draw_paddle
 # Parameters:
 #	a0: paddle x position
@@ -1447,7 +2319,6 @@ draw_title_screen:
 	
 	jal draw_point
 	
-	
 	# Press 1 or 2 text
 	# The P
 	li a0, PRESS_TEXT_X
@@ -1480,7 +2351,6 @@ draw_title_screen:
 	jal draw_horizontal_line
 	
 	# The R
-	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 5
 	li a1, PRESS_TEXT_Y
@@ -1593,7 +2463,6 @@ draw_title_screen:
 	jal draw_point
 
 	# The other S
-		
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 16
 	li a1, PRESS_TEXT_Y
@@ -1643,7 +2512,6 @@ draw_title_screen:
 	jal draw_point
 	
 	# The 1 
-
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 23
 	li a1, PRESS_TEXT_Y
@@ -1666,8 +2534,7 @@ draw_title_screen:
 	addi a3, a0, 2
 	jal draw_horizontal_line
 				
-	# The name																																																																
-																																																																																																																													
+	# The name																																																																																																																												
 	#The k
 	li a0, NAME_TEXT_X
 	li a1, NAME_TEXT_Y
@@ -2021,7 +2888,6 @@ draw_title_screen:
 	jal draw_point		
 	
 	# The L
-	
 	li a0, NAME_TEXT_X
 	addi a0, a0, 50
 	li a1, NAME_TEXT_Y
@@ -2042,12 +2908,249 @@ draw_title_screen:
 	addi a1, a1, 4
 	
 	jal draw_point
-			
-			
+						
 	lw ra, 0(sp)
 	addi sp, sp, 4
 	
 	jr ra 
+
+#FUNCION PARA PINTAR MAPA
+draw_tilesMetal1:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#ladrillo de la izquierda
+	li a1, 15
+	li a0, 6
+	jal draw_point
+	li a1, 15
+	li a0, 7
+	jal draw_point
+	li a1, 19#y
+	li a0, 6
+	jal draw_point
+	li a1, 19
+	li a0, 7
+	jal draw_point
+	
+	#ladrillo de la derecha
+	li a0, 49
+	li a1, 15
+	jal draw_point
+	li a0, 50
+	li a1, 15
+	jal draw_point
+	li a0, 49
+	li a1, 19
+	jal draw_point
+	li a1, 19
+	li a0, 50
+	jal draw_point
+	
+	#metal del nivel 1
+	li a0, 28
+	li a1, 8
+	jal draw_box
+	li a0, 24
+	li a1, 8
+	jal draw_box
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra	
+    												
+draw_tilesMetal2:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#ladrillo de la izquierda
+	li a1, 15
+	li a0, 6
+	jal draw_point
+	li a1, 15
+	li a0, 7
+	jal draw_point
+	li a1, 19#y
+	li a0, 6
+	jal draw_point
+	li a1, 19
+	li a0, 7
+	jal draw_point
+	
+	#ladrillo de la derecha
+	li a0, 49
+	li a1, 15
+	jal draw_point
+	li a0, 50
+	li a1, 15
+	jal draw_point
+	li a0, 49
+	li a1, 19
+	jal draw_point
+	li a1, 19
+	li a0, 50
+	jal draw_point
+	
+	#metal del nivel 1
+	li a0, 28
+	li a1, 8
+	jal draw_box
+	li a0, 24
+	li a1, 8
+	jal draw_box
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra	
+    	
+draw_tilesMetal3:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#ladrillo de la izquierda
+	li a1, 15
+	li a0, 6
+	jal draw_point
+	li a1, 15
+	li a0, 7
+	jal draw_point
+	li a1, 19#y
+	li a0, 6
+	jal draw_point
+	li a1, 19
+	li a0, 7
+	jal draw_point
+	
+	#ladrillo de la derecha
+	li a0, 49
+	li a1, 15
+	jal draw_point
+	li a0, 50
+	li a1, 15
+	jal draw_point
+	li a0, 49
+	li a1, 19
+	jal draw_point
+	li a1, 19
+	li a0, 50
+	jal draw_point
+	
+	#metal del nivel 1
+	li a0, 28
+	li a1, 8
+	jal draw_box
+	li a0, 24
+	li a1, 8
+	jal draw_box
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra	
+    																							
+draw_box:
+ 	addi sp, sp, -12
+ 	sw ra, 0(sp)
+ 	sw a0, 4(sp)
+ 	sw a1, 8(sp)
+ 	
+ 	jal draw_point
+ 	
+  	#4,6 -> 5,6
+ 	addi a0, a0, 1
+ 	jal draw_point
+ 	
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)
+ 	#4,6 -> 4,7
+ 	addi a1, a1, 1
+ 	jal draw_point
+ 
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)	
+ 	#4,6 -> 5,7
+ 	addi a0, a0, 1
+ 	addi a1, a1, 1
+ 	jal draw_point
+  
+ 	lw ra, 0(sp)
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)
+ 	addi sp, sp, 12
+ 	jr ra 
+
+#Function: draw_life and erase_life
+#Parameters:
+#	a0: life x coordinate  						
+#       a1: life y coordinate	
+		
+erase_life:
+	addi sp,sp,-4
+	sw ra, 0(sp)	
+	lw a2, color_black
+		
+	lw t3, contador_vidas
+	addi t3, t3, -1
+	
+	li a5, 2
+	li a6, 1
+	li a7,0
+		
+	bne a5, t3, .life_2
+	
+	li a0, 5
+	li a1, 1
+	jal draw_point
+
+	.life_2:
+
+
+	bne a6, t3, .life_1
+	
+	li a0, 3
+	li a1, 1	
+	jal draw_point
+	
+	.life_1:
+
+
+	bne a7, t3, .nada
+	
+	li a0, 1
+	li a1, 1		
+	jal draw_point
+		
+	.nada:
+	bne t3, x0, .dale
+	jal game_over
+	.dale:
+	
+	sw t3, contador_vidas, t2
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra
+	   
+    #Codigo pintar vidas
+draw_life:
+	addi sp,sp,-4
+	sw ra, 0(sp)	
+	lw a2, color_rosa	
+	
+	li a0, 1
+	li a1, 1		
+	jal draw_point
+	
+	li a0, 3
+	li a1, 1	
+	jal draw_point
+	
+	li a0, 5
+	li a1, 1
+	jal draw_point
+	
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra	
+	
 
 
 # Function: clear_key_press
