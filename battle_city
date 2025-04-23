@@ -288,13 +288,13 @@ new_round:
 	mv a1, s4
 	lw a2, color_red
 	li a3, MOV_STAY
-	jal	draw_paddle
+	#jal	draw_paddle
 	
 	li a0, PLAYER_2_PADDLE_X_POS 
 	mv a1, s5
 	lw a2, color_red
 	li a3, MOV_STAY
-	jal draw_paddle
+	#jal draw_paddle
 	
 	li a0, 1000
 	li a7, 32		
@@ -324,19 +324,17 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal draw_tilesMetal1
-		jal draw_tilesBrick1
-		jal barreras_laterales
+		jal nivel1
 		jal check_collisions
 		jal move_ball
 		
-		li a0, PLAYER_1_PADDLE_X_POS
-		mv a1, s4
-		lw a2, color_red
-		mv a3, s0
+		#li a0, PLAYER_1_PADDLE_X_POS
+		#mv a1, s4
+		#lw a2, color_red
+		#mv a3, s0
 		#jal draw_paddle
-		mv s4, a0
-		mv s0, a1
+		#mv s4, a0
+		#mv s0, a1
 	
 	.start_ai:
 		lw t0, player_mode
@@ -358,13 +356,13 @@ main_game_loop:
 		li s1, MOV_DOWN
 		
 	.end_ai:
-		li a0, PLAYER_2_PADDLE_X_POS
-		mv a1, s5
-		lw a2, color_red
-		mv a3, s1
+		#li a0, PLAYER_2_PADDLE_X_POS
+		#mv a1, s5
+		#lw a2, color_red
+		#mv a3, s1
 		#jal draw_paddle
-		mv s5, a0
-		mv s1, a1
+		#mv s5, a0
+		#mv s1, a1
 
 	
 # Wait and read inputs
@@ -1284,19 +1282,17 @@ barreras_laterales:
 	jal draw_vertical_line
 
 #-------------------Barreras superiores-------------------	
-	li a0, 0 #inicio posicion en x
+	li a0, 7 #inicio posicion en x
 	li a1, 0 #posicion en y
 	lw a2, color_white
 	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 	
-	li a0, 0 #inicio posicion en x
 	li a1, 1 #posicion en y
 	lw a2, color_white
 	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
-	
-	li a0, 0 #inicio posicion en x
+
 	li a1, 2 #posicion en y
 	lw a2, color_white
 	li a3, 63 #fin posicion en x
@@ -1355,10 +1351,17 @@ barreras_laterales:
     	
     	j select # If a key was not pressed go back to the loop
 draw_aguila:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
 	lw a2, color_rosa
 	li a0, 27
     	li a1, 26
     	jal draw_point
+    	
+    	lw ra, 0(sp)         # Restaura ra del stack
+    	addi sp, sp, 4       # Libera el espacio reservado en el stack
+    	jr ra    
     	
 draw_tilesBrick1:
     	addi sp, sp, -4      # Reserva espacio para guardar ra
@@ -1724,7 +1727,8 @@ draw_tilesBrick1:
     	li a0, 50
     	li a1, 8
     	jal draw_box
-    
+    	
+    	lw a2, color_blue
     	li a0, 5
     	li a1, 10
     	jal draw_box
@@ -1734,9 +1738,254 @@ draw_tilesBrick1:
 
     	lw ra, 0(sp)         # Restaura ra del stack
     	addi sp, sp, 4       # Libera el espacio reservado en el stack
-    	jr ra       	
+    	jr ra    
+    	   	
+draw_tilesBrick2:
+	addi sp,sp, -4
+	sw ra, 0(sp)
+	
+#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
+    	
+    	#1 columna
+    	li a0, 6#x
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	
+    	#2 columna
+    	li a0, 10#x
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	
+	li a1, 16#y
+    	li a0, 8
+    	jal draw_box
+    	li a0, 6
+    	jal draw_box
+    	
+    	#3 columna
+    	li a0, 14#x
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	
+	li a1, 16#y
+    	li a0, 8
+    	jal draw_box
+    	li a0, 6
+    	jal draw_box
+    	
+    	#4 columna
+    	li a0, 18#x
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	
+	li a1, 16#y
+    	li a0, 8
+    	jal draw_box
+    	li a0, 6
+    	jal draw_box
     
-    
+    	#5 columna
+    	li a0, 24#x
+    	li a1, 12
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	
+    	#6 columna
+    	li a0, 26#x
+    	li a1, 8
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	
+    	#7 columna
+    	li a0, 28#x
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	
+    	#8 columna
+    	li a0, 32#x
+    	li a1, 18
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	#9 columna
+    	li a0, 36#x
+    	li a1, 16
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	#10 columna
+    	li a0, 40#x
+    	li a1, 18
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	#11 columna
+    	li a0, 44#x
+    	li a1, 16
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	#11 columna
+    	li a0, 48#x
+    	li a1, 16
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box 	
+    	
+    	#fila
+    	li a1, 26
+    	li a0, 34#x
+    	jal draw_box
+    	li a0, 36#x
+    	jal draw_box
+    	li a0, 38#x
+    	jal draw_box
+    	
+    	li a0, 42#x
+    	jal draw_box
+    	li a0, 44#x
+    	jal draw_box
+    	li a0, 46#x
+    	jal draw_box
+    	
+    	li a0, 50#x
+    	jal draw_box
+    	
+    	lw ra, 0(sp)         # Restaura ra del stack
+    	addi sp, sp, 4       # Libera el espacio reservado en el stack
+    	jr ra   
+    	 
 # Function: draw_paddle
 # Parameters:
 #	a0: paddle x position
@@ -2964,41 +3213,105 @@ draw_tilesMetal2:
     	sw ra, 0(sp)
 	lw a2, color_gray
 	
-	#ladrillo de la izquierda
-	li a1, 15
-	li a0, 6
-	jal draw_point
-	li a1, 15
-	li a0, 7
-	jal draw_point
-	li a1, 19#y
-	li a0, 6
-	jal draw_point
-	li a1, 19
-	li a0, 7
-	jal draw_point
+	#ladrillo d ela izq
+	li a1, 20#y
+	li a0, 4
+	jal draw_box
 	
-	#ladrillo de la derecha
-	li a0, 49
-	li a1, 15
-	jal draw_point
-	li a0, 50
-	li a1, 15
-	jal draw_point
-	li a0, 49
-	li a1, 19
-	jal draw_point
-	li a1, 19
-	li a0, 50
-	jal draw_point
+	#1 columna de metal
+	li a1, 20
+	li a0, 10
+	jal draw_box
+	li a1, 18
+	li a0, 10
+	jal draw_box
+	li a1, 4
+	li a0, 10
+	jal draw_box
+	li a1, 6
+	li a0, 10
+	jal draw_box
 	
-	#metal del nivel 1
+	#2 columna de metal
+	li a1, 20
+	li a0, 14
+	jal draw_box
+	li a1, 18
+	li a0, 14
+	jal draw_box
+	li a1, 4
+	
+	li a1, 6
+	li a0, 14
+	jal draw_box
+	
+	#3 columna de metal
+	li a1, 20
+	li a0, 18
+	jal draw_box
+	li a1, 18
+	li a0, 18
+	jal draw_box
+	li a1, 4
+	li a0, 18
+	jal draw_box
+	li a1, 6
+	li a0, 18
+	jal draw_box
+	
+	#5 columna
+	li a0, 42
+	li a1, 8
+	jal draw_box
+	li a1, 22
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	li a0, 40
+	li a1, 10
+	jal draw_box
+	li a0, 44
+	jal draw_box
+
+	#6 columna
+	li a0, 50
+	li a1, 10
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a0, 46
+	li a1, 20
+	jal draw_box
+	li a0, 48
+	li a1, 4#y
+    	jal draw_box
+    	
+	
+	#metal del centro
+	lw a2, color_gray
+	li a0, 26
+	li a1, 12
+	jal draw_box
 	li a0, 28
+	li a1, 4#y
+    	jal draw_box
+    	
+	li a0, 28
+	li a1, 16
+	jal draw_box
+	li a0, 30
+	li a1, 14
+	jal draw_box
+	li a0, 32
+	li a1, 10
+	jal draw_box
+	li a0, 34
 	li a1, 8
 	jal draw_box
-	li a0, 24
-	li a1, 8
-	jal draw_box
+	li a1, 22
+    	jal draw_box
+	
+	
    	lw ra, 0(sp)
     	addi sp, sp, 4
     	jr ra	
@@ -3151,8 +3464,39 @@ draw_life:
 	addi sp, sp,4
 	jr ra	
 	
+#level 1
+nivel1:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
+	#jal draw_level_screen
+	jal draw_tilesBrick1
+	jal draw_tilesMetal1
+	jal draw_aguila
+	jal barreras_laterales
+	jal draw_life
+	
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra	
 
-
+#level 2
+nivel2:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
+	jal draw_level_screen
+	jal draw_tilesBrick2
+	jal draw_tilesMetal2
+	jal draw_aguila
+	jal barreras_laterales
+	jal draw_life
+	
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra	
+	
+	
 # Function: clear_key_press
 # Parameters:
 # 	none.
