@@ -167,6 +167,7 @@
 	color_yellow:	.word 0x00FFFC4E
 	color_purple:	.word 0x00B74EFF
 	color_dark_blue:.word 0x0015127D
+	color_darkGreen:.word 0x00006400
 	
 	base_enemy_color: .word 0x006F3198
 	#Morado
@@ -202,6 +203,48 @@
 	
 	contador_vidas: .word 3
 	
+	tank1_x: .word 38
+	tank1_y: .word 1
+	tank2_x: .word 40
+	tank2_y: .word 1
+	tank3_x: .word 42
+	tank3_y: .word 1
+	tank4_x: .word 44
+	tank4_y: .word 1
+	tank5_x: .word 46
+	tank5_y: .word 1
+	tank6_x: .word 48
+	tank6_y: .word 1
+	tank7_x: .word 50
+	tank7_y: .word 1
+	tank8_x: .word 52
+	tank8_y: .word 1
+	tank9_x: .word 54
+	tank9_y: .word 1
+	tank10_x: .word 56
+	tank10_y: .word 1
+	tank11_x: .word 58
+	tank11_y: .word 1
+	tank12_x: .word 60
+	tank12_y: .word 1
+	tank13_x: .word 62
+	tank13_y: .word 1
+	tank14_x: .word 64
+	tank14_y: .word 1
+	tank15_x: .word 66
+	tank15_y: .word 1
+	tank16_x: .word 68
+	tank16_y: .word 1
+	tank17_x: .word 70
+	tank17_y: .word 1
+	tank18_x: .word 72
+	tank18_y: .word 1
+	tank19_x: .word 74
+	tank19_y: .word 1
+	tank20_x: .word 76
+	tank20_y: .word 1
+	
+	contador_tanques: .word 20
 	
 .text
 
@@ -324,9 +367,9 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal nivel1
+		jal nivel3
 		jal check_collisions
-		jal move_ball
+		#jal move_ball
 		
 		#li a0, PLAYER_1_PADDLE_X_POS
 		#mv a1, s4
@@ -1199,134 +1242,75 @@ barreras_laterales:
 	li a0, 0     #posicion en x
 	li a1, 4    #donde termina la barra en y
 	lw a2, color_white #color del pixel
-	li a3, 31   #donde empieza a dibuar la barra en y
+	li a3, 27   #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
 	li a0, 1    #posicion en x
-	li a1, 4   #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
 	li a0, 2    #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
+	jal draw_vertical_line
+	
+	li a0, 3     #posicion en x
 	jal draw_vertical_line
 	
 	li a0, 63     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
-
 	
 	li a0, 62     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
 	li a0, 61     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 60     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 59     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 58     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 57     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 56     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
-	jal draw_vertical_line
-	
-	li a0, 55     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
 	li a0, 54     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
 	li a0, 53     #posicion en x
-	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
-	li a3, 31    #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
-
+	
+	li a0, 52     #posicion en x
+	jal draw_vertical_line
 #-------------------Barreras superiores-------------------	
-	li a0, 7 #inicio posicion en x
+	li a0, 9 #inicio posicion en x
 	li a1, 0 #posicion en y
 	lw a2, color_white
 	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 	
 	li a1, 1 #posicion en y
-	lw a2, color_white
-	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 
 	li a1, 2 #posicion en y
-	lw a2, color_white
-	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 	
 	li a0, 0 #inicio posicion en x
 	li a1, 3 #posicion en y
-	lw a2, color_white
+	jal draw_horizontal_line
+	
+	#abajo
+	li a1, 31 #posicion en y
 	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 	
-	li a0, 0 #inicio posicion en x
-	li a1, 31 #posicion en y
-	lw a2, color_white
-	li a3, 62 #fin posicion en x
-	jal draw_horizontal_line
-	
-		
-	li a0, 0 #inicio posicion en x
 	li a1, 30 #posicion en y
-	lw a2, color_white
-	li a3, 62 #fin posicion en x
 	jal draw_horizontal_line
 	
-	li a0, 0 #inicio posicion en x
 	li a1, 29 #posicion en y
-	lw a2, color_white
-	li a3, 62 #fin posicion en x
 	jal draw_horizontal_line
 	
-	li a0, 0 #inicio posicion en x
 	li a1, 28 #posicion en y
-	lw a2, color_white
-	li a3, 62 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a0, 55 #inicio posicion en x
+	li a1, 4 #posicion en y
+	li a3, 60 #fin posicion en x
+	jal draw_horizontal_line
+	
+	li a1, 27 #posicion en y
+	jal draw_horizontal_line
+	
+	li a1, 26 #posicion en y
 	jal draw_horizontal_line
 	
 	lw ra, 0(sp)
@@ -1985,7 +1969,605 @@ draw_tilesBrick2:
     	lw ra, 0(sp)         # Restaura ra del stack
     	addi sp, sp, 4       # Libera el espacio reservado en el stack
     	jr ra   
-    	 
+
+draw_tilesBrick3:
+	addi sp,sp, -4
+	sw ra, 0(sp)
+	
+#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
+    	
+    	#tiles del mapa
+    	li a0, 4
+    	li a1, 22
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 14
+    	jal draw_box
+	li a1, 8
+    	jal draw_box
+    	
+    	li a0, 6
+    	li a1, 22
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	
+    	li a0, 8
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	
+    	li a0, 10
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	
+    	li a0, 12
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 4
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 14
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	li a1, 14
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 16
+    	li a1, 26
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 18
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 20
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	li a0, 22
+    	li a1, 12
+    	jal draw_box
+    	li a1, 9
+    	jal draw_box
+    	li a1, 7
+    	jal draw_box
+    	
+    	li a0, 24
+    	li a1, 12
+    	jal draw_box
+    	li a1, 14
+    	jal draw_box
+    	li a1, 19
+    	jal draw_box
+    	
+    	li a0, 26
+    	li a1, 4
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	
+    	li a0, 28
+    	li a1, 4
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 19
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 30
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	li a0, 32
+    	li a1, 24
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 34
+    	li a1, 4
+    	jal draw_box
+    	li a1, 6
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	
+    	li a0, 36
+    	li a1, 4
+    	jal draw_box
+    	li a1, 14
+    	jal draw_box
+    	li a1, 16
+    	jal draw_box
+    	li a1, 18
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+
+    	li a0, 38
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	li a1, 22
+    	jal draw_box
+    	
+    	li a0, 40
+    	li a1, 10
+    	jal draw_box
+    	li a1, 14
+    	jal draw_box
+    	li a1, 20
+    	jal draw_box
+    	
+    	li a0, 42
+    	li a1, 10
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	
+    	li a0, 44
+    	li a1, 10
+    	jal draw_box
+    	li a1, 8
+    	jal draw_box
+    	li a1, 26
+    	jal draw_box
+    	li a1, 24
+    	jal draw_box
+    	
+    	li a0, 46
+    	li a1, 10
+    	jal draw_box
+    	li a1, 12
+    	jal draw_box
+    	
+    	
+    	li a0, 48
+    	li a1, 10
+    	jal draw_box
+    	
+    	li a0, 50
+    	li a1, 10
+    	jal draw_box
+    	
+    	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra
+
+#FUNCION PARA PINTAR MAPA
+draw_tilesMetal1:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#ladrillo de la izquierda
+	li a1, 15
+	li a0, 6
+	jal draw_point
+	li a1, 15
+	li a0, 7
+	jal draw_point
+	li a1, 19#y
+	li a0, 6
+	jal draw_point
+	li a1, 19
+	li a0, 7
+	jal draw_point
+	
+	#ladrillo de la derecha
+	li a0, 49
+	li a1, 15
+	jal draw_point
+	li a0, 50
+	li a1, 15
+	jal draw_point
+	li a0, 49
+	li a1, 19
+	jal draw_point
+	li a1, 19
+	li a0, 50
+	jal draw_point
+	
+	#metal del nivel 1
+	li a0, 28
+	li a1, 8
+	jal draw_box
+	li a0, 24
+	li a1, 8
+	jal draw_box
+	
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra	
+    												
+draw_tilesMetal2:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#ladrillo d ela izq
+	li a1, 20#y
+	li a0, 4
+	jal draw_box
+	
+	#1 columna de metal
+	li a1, 20
+	li a0, 10
+	jal draw_box
+	li a1, 18
+	li a0, 10
+	jal draw_box
+	li a1, 4
+	li a0, 10
+	jal draw_box
+	li a1, 6
+	li a0, 10
+	jal draw_box
+	
+	#2 columna de metal
+	li a1, 20
+	li a0, 14
+	jal draw_box
+	li a1, 18
+	li a0, 14
+	jal draw_box
+	li a1, 4
+	
+	li a1, 6
+	li a0, 14
+	jal draw_box
+	
+	#3 columna de metal
+	li a1, 20
+	li a0, 18
+	jal draw_box
+	li a1, 18
+	li a0, 18
+	jal draw_box
+	li a1, 4
+	li a0, 18
+	jal draw_box
+	li a1, 6
+	li a0, 18
+	jal draw_box
+	
+	#5 columna
+	li a0, 42
+	li a1, 8
+	jal draw_box
+	li a1, 22
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	li a0, 40
+	li a1, 10
+	jal draw_box
+	li a0, 44
+	jal draw_box
+
+	#6 columna
+	li a0, 50
+	li a1, 10
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a0, 46
+	li a1, 20
+	jal draw_box
+	li a0, 48
+	li a1, 4#y
+    	jal draw_box
+    	
+	
+	#metal del centro
+	lw a2, color_gray
+	li a0, 26
+	li a1, 12
+	jal draw_box
+	li a0, 28
+	li a1, 4#y
+    	jal draw_box
+    	
+	li a0, 28
+	li a1, 16
+	jal draw_box
+	li a0, 30
+	li a1, 14
+	jal draw_box
+	li a0, 32
+	li a1, 10
+	jal draw_box
+	li a0, 34
+	li a1, 8
+	jal draw_box
+	li a1, 22
+    	jal draw_box
+	
+	
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra	
+    	
+draw_tilesMetal3:
+	addi sp, sp, -4
+    	sw ra, 0(sp)
+	lw a2, color_gray
+	
+	#columna de izquierda
+	li a0, 18
+	li a1, 24
+	jal draw_box
+	li a1, 22
+	jal draw_box
+	li a1, 20
+	jal draw_box
+	li a1, 6
+    	jal draw_box
+	
+	#fila del centro
+	li a1, 16
+	li a0, 22
+    	jal draw_box
+	li a0, 24
+	jal draw_box
+	li a0, 26
+	jal draw_box
+	li a0, 28
+	jal draw_box
+	li a0, 30
+	jal draw_box
+	
+	#fila de la derecha
+	li a1, 6
+	li a0, 42
+    	jal draw_box
+    	li a0, 44
+    	jal draw_box
+    	li a0, 46
+    	jal draw_box
+    	li a0, 48
+    	jal draw_box
+    	li a0, 50
+    	jal draw_box
+    	
+	#izquierda inferior
+	li a0, 4
+	li a1, 26
+	jal draw_box
+	li a1, 24
+    	jal draw_box
+	li a0, 6
+	li a1, 26
+	jal draw_box
+	li a1, 24
+    	jal draw_box
+   	lw ra, 0(sp)
+    	addi sp, sp, 4
+    	jr ra		
+    	
+	
+draw_tilesBosque2:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
+	lw a2, color_green
+	
+	#izquierda
+	li a0, 4	
+	li a1, 12
+	jal draw_box	
+	li a1, 14
+	jal draw_box
+	
+	#centro
+	li a1, 14
+	li a0, 24
+	jal draw_box
+	li a0, 26
+	jal draw_box
+	li a0, 28
+	jal draw_box
+	li a0, 22
+	jal draw_box
+	li a0, 22
+	li a1, 16
+	jal draw_box
+	
+	#derecha
+	li a0, 46
+	li a1, 12
+	jal draw_box
+	li a1, 14
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	
+	lw ra, 0(sp)
+	addi sp, sp, 4
+	jr ra																		
+
+
+draw_tilesBosque3:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
+	lw a2, color_green
+	
+	#izquierda
+	li a0, 4	
+	li a1, 10
+	jal draw_box	
+
+	li a0, 6
+	li a1, 6
+	jal draw_box
+	li a1, 8
+	jal draw_box
+	li a1, 10
+	jal draw_box
+	li a1, 12
+	jal draw_box
+	
+	li a0, 8
+	li a1, 6
+	jal draw_box
+	li a1, 8
+	jal draw_box
+	li a1, 10
+	jal draw_box
+	
+	li a0, 10
+	li a1, 6
+	jal draw_box
+	li a1, 8
+	jal draw_box
+	li a1, 10
+	jal draw_box
+	li a1, 12
+	jal draw_box
+	
+	#Derecha
+	li a0, 42
+	li a1, 22
+	jal draw_box
+	li a1, 20
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	
+	li a0, 44
+	li a1, 22
+	jal draw_box
+	li a1, 20
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a1, 16
+	jal draw_box
+
+	li a0, 46
+	li a1, 22
+	jal draw_box
+	li a1, 20
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	li a1, 14
+	jal draw_box
+	
+	
+	li a0, 48
+	li a1, 22
+	jal draw_box
+	li a1, 20
+	jal draw_box
+	li a1, 18
+	jal draw_box
+	li a1, 16
+	jal draw_box
+	
+	li a0, 50
+	li a1, 18
+	jal draw_box
+	li a1, 16
+	jal draw_box
+		
+	lw ra, 0(sp)
+	addi sp, sp, 4
+	jr ra
+	
+	
 # Function: draw_paddle
 # Parameters:
 #	a0: paddle x position
@@ -2208,6 +2790,38 @@ draw_vertical_line:
 	
 	jr ra
 	
+draw_box:
+ 	addi sp, sp, -12
+ 	sw ra, 0(sp)
+ 	sw a0, 4(sp)
+ 	sw a1, 8(sp)
+ 	
+ 	jal draw_point
+ 	
+  	#4,6 -> 5,6
+ 	addi a0, a0, 1
+ 	jal draw_point
+ 	
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)
+ 	#4,6 -> 4,7
+ 	addi a1, a1, 1
+ 	jal draw_point
+ 
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)	
+ 	#4,6 -> 5,7
+ 	addi a0, a0, 1
+ 	addi a1, a1, 1
+ 	jal draw_point
+  
+ 	lw ra, 0(sp)
+  	lw a0, 4(sp)
+ 	lw a1, 8(sp)
+ 	addi sp, sp, 12
+ 	jr ra 
+ 	
+ 	
 # Function: clear_board
 # Parameters:
 #	none
@@ -3163,233 +3777,6 @@ draw_title_screen:
 	
 	jr ra 
 
-#FUNCION PARA PINTAR MAPA
-draw_tilesMetal1:
-	addi sp, sp, -4
-    	sw ra, 0(sp)
-	lw a2, color_gray
-	
-	#ladrillo de la izquierda
-	li a1, 15
-	li a0, 6
-	jal draw_point
-	li a1, 15
-	li a0, 7
-	jal draw_point
-	li a1, 19#y
-	li a0, 6
-	jal draw_point
-	li a1, 19
-	li a0, 7
-	jal draw_point
-	
-	#ladrillo de la derecha
-	li a0, 49
-	li a1, 15
-	jal draw_point
-	li a0, 50
-	li a1, 15
-	jal draw_point
-	li a0, 49
-	li a1, 19
-	jal draw_point
-	li a1, 19
-	li a0, 50
-	jal draw_point
-	
-	#metal del nivel 1
-	li a0, 28
-	li a1, 8
-	jal draw_box
-	li a0, 24
-	li a1, 8
-	jal draw_box
-   	lw ra, 0(sp)
-    	addi sp, sp, 4
-    	jr ra	
-    												
-draw_tilesMetal2:
-	addi sp, sp, -4
-    	sw ra, 0(sp)
-	lw a2, color_gray
-	
-	#ladrillo d ela izq
-	li a1, 20#y
-	li a0, 4
-	jal draw_box
-	
-	#1 columna de metal
-	li a1, 20
-	li a0, 10
-	jal draw_box
-	li a1, 18
-	li a0, 10
-	jal draw_box
-	li a1, 4
-	li a0, 10
-	jal draw_box
-	li a1, 6
-	li a0, 10
-	jal draw_box
-	
-	#2 columna de metal
-	li a1, 20
-	li a0, 14
-	jal draw_box
-	li a1, 18
-	li a0, 14
-	jal draw_box
-	li a1, 4
-	
-	li a1, 6
-	li a0, 14
-	jal draw_box
-	
-	#3 columna de metal
-	li a1, 20
-	li a0, 18
-	jal draw_box
-	li a1, 18
-	li a0, 18
-	jal draw_box
-	li a1, 4
-	li a0, 18
-	jal draw_box
-	li a1, 6
-	li a0, 18
-	jal draw_box
-	
-	#5 columna
-	li a0, 42
-	li a1, 8
-	jal draw_box
-	li a1, 22
-	jal draw_box
-	li a1, 16
-	jal draw_box
-	li a0, 40
-	li a1, 10
-	jal draw_box
-	li a0, 44
-	jal draw_box
-
-	#6 columna
-	li a0, 50
-	li a1, 10
-	jal draw_box
-	li a1, 18
-	jal draw_box
-	li a0, 46
-	li a1, 20
-	jal draw_box
-	li a0, 48
-	li a1, 4#y
-    	jal draw_box
-    	
-	
-	#metal del centro
-	lw a2, color_gray
-	li a0, 26
-	li a1, 12
-	jal draw_box
-	li a0, 28
-	li a1, 4#y
-    	jal draw_box
-    	
-	li a0, 28
-	li a1, 16
-	jal draw_box
-	li a0, 30
-	li a1, 14
-	jal draw_box
-	li a0, 32
-	li a1, 10
-	jal draw_box
-	li a0, 34
-	li a1, 8
-	jal draw_box
-	li a1, 22
-    	jal draw_box
-	
-	
-   	lw ra, 0(sp)
-    	addi sp, sp, 4
-    	jr ra	
-    	
-draw_tilesMetal3:
-	addi sp, sp, -4
-    	sw ra, 0(sp)
-	lw a2, color_gray
-	
-	#ladrillo de la izquierda
-	li a1, 15
-	li a0, 6
-	jal draw_point
-	li a1, 15
-	li a0, 7
-	jal draw_point
-	li a1, 19#y
-	li a0, 6
-	jal draw_point
-	li a1, 19
-	li a0, 7
-	jal draw_point
-	
-	#ladrillo de la derecha
-	li a0, 49
-	li a1, 15
-	jal draw_point
-	li a0, 50
-	li a1, 15
-	jal draw_point
-	li a0, 49
-	li a1, 19
-	jal draw_point
-	li a1, 19
-	li a0, 50
-	jal draw_point
-	
-	#metal del nivel 1
-	li a0, 28
-	li a1, 8
-	jal draw_box
-	li a0, 24
-	li a1, 8
-	jal draw_box
-   	lw ra, 0(sp)
-    	addi sp, sp, 4
-    	jr ra	
-    																							
-draw_box:
- 	addi sp, sp, -12
- 	sw ra, 0(sp)
- 	sw a0, 4(sp)
- 	sw a1, 8(sp)
- 	
- 	jal draw_point
- 	
-  	#4,6 -> 5,6
- 	addi a0, a0, 1
- 	jal draw_point
- 	
-  	lw a0, 4(sp)
- 	lw a1, 8(sp)
- 	#4,6 -> 4,7
- 	addi a1, a1, 1
- 	jal draw_point
- 
-  	lw a0, 4(sp)
- 	lw a1, 8(sp)	
- 	#4,6 -> 5,7
- 	addi a0, a0, 1
- 	addi a1, a1, 1
- 	jal draw_point
-  
- 	lw ra, 0(sp)
-  	lw a0, 4(sp)
- 	lw a1, 8(sp)
- 	addi sp, sp, 12
- 	jr ra 
 
 #Function: draw_life and erase_life
 #Parameters:
@@ -3464,6 +3851,102 @@ draw_life:
 	addi sp, sp,4
 	jr ra	
 	
+#SISTEMA DE CONTADOR DE TANQUES EN PANTALLA
+#erase_tanks:
+#	addi sp,sp,-4
+#	sw ra, 0(sp)	
+#	lw a2, color_black
+	
+#	lw t3, contador_tanques
+#	addi t3, t3, -1
+
+#	li a5, 2
+#	li a6, 1
+#	li a7,0		
+#	bne a5, t3, .life_2
+	
+#	li a0, 5
+#	li a1, 1
+#	jal draw_point
+
+#	.life_2:
+#		bne a6, t3, .life_1
+	
+#		li a0, 3
+#		li a1, 1	
+#		jal draw_point
+	
+#	.life_1:
+#		bne a7, t3, .nada
+	
+#		li a0, 1
+#		li a1, 1		
+#		jal draw_point
+		
+#	.nada:
+#		bne t3, x0, .dale
+#		jal game_over
+#	.dale:
+	
+#	sw t3, contador_tanques, t2
+#	lw ra, 0(sp)
+#	addi sp, sp,4
+#	jr ra
+	   
+    #Codigo pintar tanques
+draw_tanks:
+	addi sp,sp,-4
+	sw ra, 0(sp)	
+	lw a2, color_darkGreen
+	
+	li a0, 56 #tanque 1
+	li a1, 6	
+	jal draw_point
+	li a1, 8 #tanque 2
+	jal draw_point
+	li a1, 10 #tanque 3
+	jal draw_point
+	li a1, 12 #tanque 4
+	jal draw_point
+	li a1, 14 #tanque 5
+	jal draw_point
+	li a1, 16 #tanque 6
+	jal draw_point
+	li a1, 18 #tanque 7
+	jal draw_point
+	li a1, 20 #tanque 8
+	jal draw_point
+	li a1, 22 #tanque 9
+	jal draw_point
+	li a1, 24 #tanque 10
+	jal draw_point
+	
+	li a0, 59
+	li a1, 6 #tanque 11
+	jal draw_point
+	li a1,8 #tanque 12
+	jal draw_point
+	li a1, 10 #tanque 13
+	jal draw_point
+	li a1, 12 #tanque 14
+	jal draw_point
+	li a1, 14 #tanque 15
+	jal draw_point 
+	li a1, 16 #tanque 16
+	jal draw_point
+	li a1, 18 #tanque 17
+	jal draw_point
+	li a1, 20 #tanque 18
+	jal draw_point
+	li a1, 22 #tanque 19
+	jal draw_point
+	li a1, 24 #tanque 20
+	jal draw_point
+	
+	
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra	
 #level 1
 nivel1:
 	addi sp, sp -4
@@ -3475,6 +3958,7 @@ nivel1:
 	jal draw_aguila
 	jal barreras_laterales
 	jal draw_life
+	jal draw_tanks
 	
 	lw ra, 0(sp)
 	addi sp, sp,4
@@ -3485,17 +3969,36 @@ nivel2:
 	addi sp, sp -4
 	sw ra, 0(sp)
 	
-	jal draw_level_screen
+	#jal draw_level_screen
 	jal draw_tilesBrick2
 	jal draw_tilesMetal2
+	jal draw_tilesBosque2
 	jal draw_aguila
 	jal barreras_laterales
 	jal draw_life
+	jal draw_tanks
 	
 	lw ra, 0(sp)
 	addi sp, sp,4
 	jr ra	
 	
+#level 3
+nivel3:
+	addi sp, sp -4
+	sw ra, 0(sp)
+	
+	#jal draw_level_screen
+	jal draw_tilesBrick3
+	jal draw_tilesMetal3
+	jal draw_tilesBosque3
+	jal draw_aguila
+	jal barreras_laterales
+	jal draw_life
+	jal draw_tanks
+	
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra
 	
 # Function: clear_key_press
 # Parameters:
