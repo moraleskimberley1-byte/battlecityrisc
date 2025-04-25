@@ -956,8 +956,6 @@ draw_game_over:
 		j new_game
 
 draw_level_screen:
-	jal clear_board
-	
 	addi sp, sp, -4
 	sw ra, 0(sp)
 	
@@ -3947,6 +3945,243 @@ draw_tanks:
 	lw ra, 0(sp)
 	addi sp, sp,4
 	jr ra	
+	
+draw_win:
+	jal clear_board
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 4
+	lw a2, color_rosa
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 5
+	lw a2, color_dest
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 6
+	lw a2, color_yellow
+	li a3, 61
+	jal draw_horizontal_line
+
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 19
+	lw a2, color_rosa
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 18
+	lw a2, color_dest
+	li a3, 61
+	jal draw_horizontal_line
+	
+	li a0, 2
+	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
+	addi a1, a1, 17
+	lw a2, color_yellow
+	li a3, 61
+	jal draw_horizontal_line
+	
+	#w
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 11
+	li a1, LEVEL_TEXT_Y
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 11
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 11
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 12
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 13
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 14
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 5
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 15
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	addi a3, a1, 1
+	jal draw_vertical_line
+
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 16
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 17
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 18
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 19
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 5
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 20
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	addi a3, a1, 1
+	jal draw_vertical_line
+
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 21
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 22
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 22
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1	
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 22
+	li a1, LEVEL_TEXT_Y
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	#I
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 28
+	li a1, LEVEL_TEXT_Y
+	lw a2, color_dest
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 27
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 6
+	addi a3, a0, 2
+	jal draw_horizontal_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 27
+	li a1, LEVEL_TEXT_Y
+	addi a3, a0, 2
+	jal draw_horizontal_line
+	
+	#N
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 34
+	li a1, LEVEL_TEXT_Y
+	lw a2, color_rosa
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 35
+	li a1, LEVEL_TEXT_Y
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 36
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 1
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 37
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 2
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 38
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 3
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 39
+	li a1, LEVEL_TEXT_Y
+	addi a1, a1, 4
+	addi a3, a1, 1
+	jal draw_vertical_line
+	
+	li a0, LEVEL_TEXT_X
+	addi a0, a0, 40
+	li a1, LEVEL_TEXT_Y
+	lw a2, color_rosa
+	li a3, LEVEL_TEXT_Y
+	addi a3, a3, LEVEL_TEXT_H
+	jal draw_vertical_line
+
+	lw ra, 0(sp)
+	addi sp, sp, 4
+	jr ra
+	
+	
+	
 #level 1
 nivel1:
 	addi sp, sp -4
@@ -3986,7 +4221,6 @@ nivel2:
 nivel3:
 	addi sp, sp -4
 	sw ra, 0(sp)
-	
 	#jal draw_level_screen
 	jal draw_tilesBrick3
 	jal draw_tilesMetal3
