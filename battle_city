@@ -367,7 +367,7 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal nivel3
+		jal nivel1
 		jal check_collisions
 		#jal move_ball
 		
@@ -478,130 +478,38 @@ adjust_dir:
 # Return: 
 #	void.
 check_collisions:
-	# First check if a player is losing a point
-	li t0, FIRST_COLUMN
-	beq s6, t0, p1_loses_round
-	li t0, LAST_COLUMN
-	beq s6, t0, p2_loses_round
+	# Solo checamos colisiones con bloques
+	# y hacemos rebotar la pelota
 	
-	li t0, LEFT_COLLISION_X_POS
-	beq s6, t0, .left_collision
-	
-	li t0, RIGHT_COLLISION_X_POS
-	beq s6, t0, .right_collision
-	
-	j .no_paddle_collision
-	
-	.left_collision:
-		# Check if ball is above pallet
-		blt s7, s4, .no_paddle_collision
-		# Check if ball is below pallet
-		addi t0, s4, PADDLE_LENGTH #Calculating the pallet bottom position
-		bgt s7, t0, .no_paddle_collision
-		li s2, BALL_RIGHT_DIR
-		j .paddle_hit
-		
-	
-	.right_collision:
-		blt s7, s5, .no_paddle_collision
-		li t0, PADDLE_LENGTH
-		add t0, s5, t0
-		bgt s7, t0, .no_paddle_collision
-		sub t0, s7, s5		#Distance from top to hit
-		li s2, BALL_LEFT_DIR #Change ball direction
-		j .paddle_hit
-		
-	.no_paddle_collision:
-	
-		j .check_horizontal_hit
+	# Limitar chequeo en X
+	li t0, 5      # X mínimo donde puede haber bloques
+	blt s6, t0, .no_collision
+	li t0, 50     # X máximo donde puede haber bloques
+	bgt s6, t0, .no_collision
 
-	.paddle_hit:
-	# Make the sound when the ball hits the paddle
-		li a0, 80
-		li a1, 80
-		li a2, 32
-		li a3, 127
-		li a7, 31
-		ecall
-	#Adjust the computer speed to avoid missing the first ball
-		lw t0, level
-		sw t0, computer_speed, t1
-	
-	# Get the difference between the ball and the pallet
-		sub t0, s7, s4
-		li t1, TOP_HIGH
-		beq t0, t1, .top_high
-		li t1, TOP_MID
-		beq t0, t1, .top_mid
-		li t1, TOP_LOW
-		beq t0, t1, .top_low
-		li t1, BOTTOM_HIGH
-		beq t0, t1, .bottom_high
-		li t1, BOTTOM_MID
-		beq t0, t1, .bottom_mid
-		li t1, BOTTOM_LOW
-		beq t0, t1, .bottom_low
-	
-	.top_high:
-		li s3, TOP_HIGH
-		sw s3, ball_y_speed, t0
-		li s3, BALL_UP_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.top_mid:
-		li s3, TOP_MID
-		sw s3, ball_y_speed, t0
-		li s3, BALL_UP_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.top_low:
-		li s3, TOP_LOW
-		sw s3, ball_y_speed, t0
-		li s3, BALL_UP_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.bottom_high:
-		li s3, BOTTOM_HIGH
-		sw s3, ball_y_speed, t0
-		li s3, BALL_DOWN_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.bottom_mid:
-		li s3, BOTTOM_MID
-		sw s3, ball_y_speed, t0
-		li s3, BALL_DOWN_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.bottom_low:
-		li s3, BOTTOM_LOW
-		sw s3, ball_y_speed, t0
-		li s3, BALL_DOWN_DIR
-		sw s3, ball_y_dir, t0
-		j .check_horizontal_hit
-	
-	.check_horizontal_hit:
-		li t0, Y_DOWN_LIMIT
-		beq s7, t0, .horizontal_wall_hit
-		li t0, Y_UP_LIMIT
-		bne s7, t0, .no_collision
-	
-	
-	.horizontal_wall_hit:
-		li t0, Y_MAX_COLLISION_VELOCITY
-		bgt s3, t0, .no_collision
-		lw t0, ball_y_dir
-		not t1, zero
-		xor t0, t0, t1
-		addi t0, t0, 1
-		sw t0, ball_y_dir, t1
-		
-	.no_collision:
-		jr ra
+	# Limitar chequeo en Y
+	li t0, 6      # Y mínimo
+	blt s7, t0, .no_collision
+	li t0, 24     # Y máximo donde hay bloques
+	bgt s7, t0, .no_collision
+
+	# Si está dentro del rango de los bloques:
+	# Borrar el bloque
+	lw a2, color_black   # Color negro para borrar
+	mv a0, s6            # X posición bola
+	mv a1, s7            # Y posición bola
+	jal draw_point       # Borramos el punto donde impactó
+
+	# Rebota la pelota verticalmente (cambia su dirección Y)
+	lw t0, ball_y_dir
+	not t1, zero
+	xor t0, t0, t1
+	addi t0, t0, 1
+	sw t0, ball_y_dir, t1
+
+.no_collision:
+	jr ra
+
 	
 # Function: move_ball
 # Paramenters:
