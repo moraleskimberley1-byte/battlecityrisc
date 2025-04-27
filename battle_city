@@ -65,8 +65,8 @@
 
 .eqv MOV_UP 1
 .eqv MOV_DOWN 2
-.eqv MOV_RIGHT 3
-.eqv MOV_LEFT 4
+.eqv MOV_RIGHT 4
+.eqv MOV_LEFT 3
 .eqv MOV_STAY 0
 .eqv draw_tank 5
 .eqv draw_bullet 6
@@ -85,13 +85,15 @@
 .eqv P2_SCORE_COLUMN 54
 .eqv GAME_WIN_POINTS 10
 
-.eqv PADDLE_LENGTH 5
+.eqv PADDLE_LENGTH 0
 
 .eqv TOP_PADDLE_Y_ROW 0
-.eqv BOTTOM_PADDLE_Y_ROW 26 #  31 - 5 = 26 Thats the lowest point that paddle y can reach
+.eqv BOTTOM_PADDLE_Y_ROW 31 #  31 - 5 = 26 Thats the lowest point that paddle y can reach
+.eqv LEFT_PADDLE_X_COL 0
+.eqv RIGHT_PADDLE_X_COL 63
 
-.eqv PLAYER_1_PADDLE_X_POS 13
-.eqv PLAYER_2_PADDLE_X_POS 50
+.eqv PLAYER_1_PADDLE_X_POS 2
+.eqv PLAYER_2_PADDLE_X_POS 255
 
 .eqv FIRST_COLUMN 0
 .eqv LAST_COLUMN 63
@@ -184,6 +186,9 @@
 	color_clay:	.word 0x00ef112d
 	
 	player_mode:	.word 0
+	
+	player_x:	.word 22   #
+	player_y:	.word 25 
 		
 	ball_x_dir:	.word BALL_RIGHT_DIR	    # The ball starts going right
 	ball_y_speed:	.word -1	# The wait steps before moving in the y axis
@@ -193,6 +198,14 @@
 	computer_count:	.word 0
 	computer_speed:	.word 0		#Used after first collision
 	level:		.word 6		
+	
+	
+	
+	gp_value_up: .asciz "gp_up="
+	gp_value_down: .asciz "gp_down="
+	gp_value_left: .asciz "gp_left="
+	gp_value_right: .asciz "gp_right="
+	
 	
 	life1_x: .word 1
 	life1_y: .word 1
@@ -371,13 +384,17 @@ main_game_loop:
 		jal check_collisions
 		#jal move_ball
 		
-		#li a0, PLAYER_1_PADDLE_X_POS
-		#mv a1, s4
-		#lw a2, color_red
-		#mv a3, s0
-		#jal draw_paddle
-		#mv s4, a0
-		#mv s0, a1
+	#movimiento player
+		lw a0, player_x
+		lw a1, player_y
+		lw a2, color_red
+		mv a3, s0
+						
+		jal draw_paddle
+		sw a0, player_x, t0 
+		sw a1, player_y, t0
+		
+		
 	
 	.start_ai:
 		lw t0, player_mode
@@ -1138,6 +1155,10 @@ draw_level_screen:
 	addi sp, sp, 4
 	
 	jr ra 
+	
+
+
+
 	
 barreras_laterales:
 	
@@ -2495,62 +2516,163 @@ draw_paddle:
 	mv s1, a1
 	mv s2, a2
 	mv s3, a3
+	
+	
 
-	li t0, MOV_STAY
-	beq t0, s3, .no_mov
-	li t0, MOV_DOWN
-	beq t0, s3, .down
+	li t0, MOV_STAY 
+    	beq t0, s3, .no_mov 
+
+    	li t0, MOV_UP
+    	beq t0, s3, .up
+    
+    	li t0, MOV_DOWN
+    	beq t0, s3, .down
+    
+    	li t0, MOV_RIGHT
+    	beq t0, s3, .right
+    
+    	li t0, MOV_LEFT
+    	beq t0, s3, .left
+    
+	
 	
 	#The default case is the up movement
 	
 	.up: 
 		#erase bottom point
-		mv a0, s0
-		mv a1, s1 
-		addi a1, a1, PADDLE_LENGTH
-		lw a2, color_black
-		jal draw_point
-		
-		li t0, TOP_PADDLE_Y_ROW
-		beq s1, t0, .no_mov
-		addi s1, s1, -1
-		j .move
+        	mv a0, s0 #cargo x
+        	mv a1, s1 # cargo y
+        	lw a2, color_black
+        	jal draw_point
+        	li t0, 4
+        	beq s1, t0, .no_mov
+        	addi s1, s1, -1
+        	j .move
 			
 	.down:
-		#erase top point
-		mv a0, s0
-		mv a1, s1
-		lw a2, color_black
-		jal draw_point
-		
-		li t0, BOTTOM_PADDLE_Y_ROW
-		beq s1, t0, .no_mov
-		addi s1, s1, 1
-		j .move
+        	#erase top point
+	        mv a0, s0
+	        mv a1, s1
+	        lw a2, color_black
+	        jal draw_point 
+        
+	        li t0, 29
+	        beq s1, t0, .no_mov
+	        addi s1, s1, 1
+	        j .move
+
+	.left: 
+	        #erase left vertical
+	        mv a0, s0
+	        mv a1, s1 
+	        lw a2, color_black
+	        jal draw_point
+	        
+	        li t0, 1
+	        beq a0, t0, .no_mov
+	        addi s0, s0, -1
+	        j .move
+	            
+	.right:
+	        #erase right vertical
+	        mv a0, s0
+	        mv a1, s1
+	        lw a2, color_black
+	        jal draw_point
+	        
+	        li t0, 59
+	        beq s0, t0, .no_mov
+	        addi s0, s0, 1
+	        j .move
 	
 	.no_mov:
 		#set the return value to MOV_STAY
 		li s3, MOV_STAY
+		j .move
+		
+		.up_blocked:
+    
+	    		li t0, MOV_STAY 
+	    		beq t0, s3, .no_mov 
+	    
+	    		li t0, MOV_DOWN
+	    		beq t0, s3, .down
+	    
+	    		li t0, MOV_RIGHT
+	    		beq t0, s3, .right
+	    
+	    		li t0, MOV_LEFT
+	    		beq t0, s3, .left
+	    		j .move
+	    		
+	    	.down_blocked:
+		    	li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+			
+			li t0, MOV_UP
+			beq t0, s3, .up
+			    
+			    
+			li t0, MOV_RIGHT
+			beq t0, s3, .right
+					    
+			li t0, MOV_LEFT
+			beq t0, s3, .left
+					    
+			j .move
+					
+		
+		.left_blocked:
+			li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+				
+			li t0, MOV_UP
+			beq t0, s3, .up
+				    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+				    
+			li t0, MOV_RIGHT
+			beq t0, s3, .right	
+				        
+			j .move
+	    
+	
+		.right_blocked:
+			li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+				
+			li t0, MOV_UP
+			beq t0, s3, .up
+				    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+				    
+			li t0, MOV_LEFT
+			beq t0, s3, .left
 	
 	.move:
 		mv a0, s0
-		mv a1, s1
-		mv a2, s2
-		li t0, PADDLE_LENGTH
-		add a3, a1, t0
-		jal draw_vertical_line
-	# The return values of the new y-top position
-	mv a0, s1
-	mv a1, s3
-
-	lw ra, 0(sp)
-	lw s0, 4(sp)
-	lw s1, 8(sp)
-	lw s2, 12(sp)
-	lw s3, 16(sp)
-	addi sp, sp 20
+        	mv a1, s1
+        	lw a2, color_red
+        	li t0, PADDLE_LENGTH
+        	add a3, a1, t0
+	        jal draw_vertical_line
+		# The return values of the new y-top position
+	    	mv a0, s0
+	    	mv a1, s1
+	    	mv a2, s3
 	
-	jr ra
+	    	lw ra, 0(sp)
+	    	lw s0, 4(sp)
+	    	lw s1, 8(sp)
+	    	lw s2, 12(sp)
+	    	lw s3, 16(sp)
+	    	addi sp, sp 20
+	    
+	    	jr ra		
+
+
 
 # Function: draw_score
 # Parameters:
@@ -4096,6 +4218,7 @@ nivel1:
 	sw ra, 0(sp)
 	
 	#jal draw_level_screen
+	
 	jal draw_tilesBrick1
 	jal draw_tilesMetal1
 	jal draw_aguila
@@ -4103,6 +4226,7 @@ nivel1:
 	jal draw_life
 	jal draw_tanks
 	
+
 	lw ra, 0(sp)
 	addi sp, sp,4
 	jr ra	
