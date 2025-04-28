@@ -373,7 +373,7 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal check_collisions
+		jal check_color_collision
 		#jal move_ball
 		
 	#movimiento player
@@ -501,7 +501,7 @@ check_collisions:
 	bgt s6, t0, .no_collision
 
 	# Limitar chequeo en Y
-	li t0, 6      # Y mínimo
+	li t0, 4      # Y mínimo
 	blt s7, t0, .no_collision
 	li t0, 24     # Y máximo donde hay bloques
 	bgt s7, t0, .no_collision
@@ -534,24 +534,220 @@ check_color_collision:
     	addi t6,t6,4 	#A la suma, se le suma 4 para comparar con la derecha
     	add t6, gp, t6 	#Me coloco en la posicion de gp en x+1
     	lw t3, 0(t6)       # Carga el valor de color desde la direccin calculada en t3
+    	
+    	lw t2, color_brown
+    	beq t3, t2, .right_blocked
+    	
+    	lw s2, color_gray
+    	beq t3,s2, .right_blocked
     
     	#----------------Chequea el bloque x-1--------------------
     	addi t6, t6, -8         
-    	lw t3, 0(t6)           
+    	lw t3, 0(t6)   
+    	
+    	beq t3, t2, .left_blocked  
 
-
+	
+    	beq s2,t3, .left_blocked
+    	
 	#----------------Chequea el bloque y-1--------------------
-
     	addi t6, t6, -252         
     	lw t3, 0(t6)  
     	
+    	beq t2, t3, .up_blocked
+    	
+    	beq s2, t3, .up_blocked
+    	
     	#----------------Chequea el bloque y+1--------------------
-
     	addi t6, t6, 512         
     	lw t3, 0(t6)   
+    	beq t2, t3, .down_blocked
+    	
+    	
+    	beq t3, s2, .down_blocked
+    	
     	
     	jr ra
     	
+
+    	
+# Function: draw_paddle
+# Parameters:
+#	a0: paddle x position
+#	a1: paddle top y position
+#	a2: paddle color
+#	a3: paddle direction
+# Return:
+#	a0: new top y position
+#	a1: direction of the paddle
+draw_paddle:
+	addi sp, sp -20
+	sw ra, 0(sp)
+	sw s0, 4(sp)
+	sw s1, 8(sp)
+	sw s2, 12(sp)
+	sw s3, 16(sp)
+
+	mv s0, a0
+	mv s1, a1
+	mv s2, a2
+	mv s3, a3
+	
+	jal check_color_collision
+
+	li t0, MOV_STAY 
+    	beq t0, s3, .no_mov 
+
+    	li t0, MOV_UP
+    	beq t0, s3, .up
+    
+    	li t0, MOV_DOWN
+    	beq t0, s3, .down
+    
+    	li t0, MOV_RIGHT
+    	beq t0, s3, .right
+    
+    	li t0, MOV_LEFT
+    	beq t0, s3, .left
+    
+	
+	
+	#The default case is the up movement
+	
+	.up: 
+		#erase bottom point
+        	mv a0, s0 #cargo x
+        	mv a1, s1 # cargo y
+        	lw a2, color_black
+        	jal draw_point
+        	
+        	li t0, 4 #posicion maxima hacia arriba donde puede llegar
+        	beq s1, t0, .no_mov
+        	addi s1, s1, -1
+        	j .move
+			
+	.down:
+        	#erase top point
+	        mv a0, s0
+	        mv a1, s1
+	        lw a2, color_black
+	        jal draw_point 
+        
+	        li t0, 27 #posicion maxima haacia abajo donde puede llegar
+	        beq s1, t0, .no_mov
+	        addi s1, s1, 1
+	        j .move
+
+	.left: 
+	        #erase left vertical
+	        mv a0, s0
+	        mv a1, s1 
+	        lw a2, color_black
+	        jal draw_point
+	        
+	        li t0, 4 #posicion maxima hacia la izquierda donde puede llegar
+	        beq a0, t0, .no_mov
+	        addi s0, s0, -1
+	        j .move
+	            
+	.right:
+	        #erase right vertical
+	        mv a0, s0
+	        mv a1, s1
+	        lw a2, color_black
+	        jal draw_point
+	        
+	        li t0, 51 #posicion maxima hacia la derecha donde puede llegar
+	        beq s0, t0, .no_mov
+	        addi s0, s0, 1
+	        j .move
+	
+	.no_mov:
+		#set the return value to MOV_STAY
+		li s3, MOV_STAY
+		j .move
+		
+		.up_blocked:
+    
+	    		li t0, MOV_STAY 
+	    		beq t0, s3, .no_mov 
+	    
+	    		li t0, MOV_DOWN
+	    		beq t0, s3, .down
+	    
+	    		li t0, MOV_RIGHT
+	    		beq t0, s3, .right
+	    
+	    		li t0, MOV_LEFT
+	    		beq t0, s3, .left
+	    		j .move
+	    		
+	    	.down_blocked:
+		    	li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+			
+			li t0, MOV_UP
+			beq t0, s3, .up
+			    
+			    
+			li t0, MOV_RIGHT
+			beq t0, s3, .right
+					    
+			li t0, MOV_LEFT
+			beq t0, s3, .left
+					    
+			j .move
+					
+		
+		.left_blocked:
+			li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+				
+			li t0, MOV_UP
+			beq t0, s3, .up
+				    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+				    
+			li t0, MOV_RIGHT
+			beq t0, s3, .right	
+				        
+			j .move
+	    
+	
+		.right_blocked:
+			li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+				
+			li t0, MOV_UP
+			beq t0, s3, .up
+				    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+				    
+			li t0, MOV_LEFT
+			beq t0, s3, .left
+	
+	.move:
+		mv a0, s0
+        	mv a1, s1
+        	lw a2, color_red
+        	li t0, PADDLE_LENGTH
+        	add a3, a1, t0
+	        jal draw_vertical_line
+		# The return values of the new y-top position
+	    	mv a0, s0
+	    	mv a1, s1
+	    	mv a2, s3
+	
+	    	lw ra, 0(sp)
+	    	lw s0, 4(sp)
+	    	lw s1, 8(sp)
+	    	lw s2, 12(sp)
+	    	lw s3, 16(sp)
+	    	addi sp, sp 20
+	    
+	    	jr ra		
     	
 # Function: move_ball
 # Paramenters:
@@ -2520,182 +2716,6 @@ draw_tilesBosque3:
 	jr ra
 	
 	
-# Function: draw_paddle
-# Parameters:
-#	a0: paddle x position
-#	a1: paddle top y position
-#	a2: paddle color
-#	a3: paddle direction
-# Return:
-#	a0: new top y position
-#	a1: direction of the paddle
-draw_paddle:
-	addi sp, sp -20
-	sw ra, 0(sp)
-	sw s0, 4(sp)
-	sw s1, 8(sp)
-	sw s2, 12(sp)
-	sw s3, 16(sp)
-
-	mv s0, a0
-	mv s1, a1
-	mv s2, a2
-	mv s3, a3
-	
-	jal check_color_collision
-
-	li t0, MOV_STAY 
-    	beq t0, s3, .no_mov 
-
-    	li t0, MOV_UP
-    	beq t0, s3, .up
-    
-    	li t0, MOV_DOWN
-    	beq t0, s3, .down
-    
-    	li t0, MOV_RIGHT
-    	beq t0, s3, .right
-    
-    	li t0, MOV_LEFT
-    	beq t0, s3, .left
-    
-	
-	
-	#The default case is the up movement
-	
-	.up: 
-		#erase bottom point
-        	mv a0, s0 #cargo x
-        	mv a1, s1 # cargo y
-        	lw a2, color_black
-        	jal draw_point
-        	li t0, 4
-        	beq s1, t0, .no_mov
-        	addi s1, s1, -1
-        	j .move
-			
-	.down:
-        	#erase top point
-	        mv a0, s0
-	        mv a1, s1
-	        lw a2, color_black
-	        jal draw_point 
-        
-	        li t0, 29
-	        beq s1, t0, .no_mov
-	        addi s1, s1, 1
-	        j .move
-
-	.left: 
-	        #erase left vertical
-	        mv a0, s0
-	        mv a1, s1 
-	        lw a2, color_black
-	        jal draw_point
-	        
-	        li t0, 1
-	        beq a0, t0, .no_mov
-	        addi s0, s0, -1
-	        j .move
-	            
-	.right:
-	        #erase right vertical
-	        mv a0, s0
-	        mv a1, s1
-	        lw a2, color_black
-	        jal draw_point
-	        
-	        li t0, 59
-	        beq s0, t0, .no_mov
-	        addi s0, s0, 1
-	        j .move
-	
-	.no_mov:
-		#set the return value to MOV_STAY
-		li s3, MOV_STAY
-		j .move
-		
-		.up_blocked:
-    
-	    		li t0, MOV_STAY 
-	    		beq t0, s3, .no_mov 
-	    
-	    		li t0, MOV_DOWN
-	    		beq t0, s3, .down
-	    
-	    		li t0, MOV_RIGHT
-	    		beq t0, s3, .right
-	    
-	    		li t0, MOV_LEFT
-	    		beq t0, s3, .left
-	    		j .move
-	    		
-	    	.down_blocked:
-		    	li t0, MOV_STAY 
-			beq t0, s3, .no_mov 
-			
-			li t0, MOV_UP
-			beq t0, s3, .up
-			    
-			    
-			li t0, MOV_RIGHT
-			beq t0, s3, .right
-					    
-			li t0, MOV_LEFT
-			beq t0, s3, .left
-					    
-			j .move
-					
-		
-		.left_blocked:
-			li t0, MOV_STAY 
-			beq t0, s3, .no_mov 
-				
-			li t0, MOV_UP
-			beq t0, s3, .up
-				    
-			li t0, MOV_DOWN
-			beq t0, s3, .down
-				    
-			li t0, MOV_RIGHT
-			beq t0, s3, .right	
-				        
-			j .move
-	    
-	
-		.right_blocked:
-			li t0, MOV_STAY 
-			beq t0, s3, .no_mov 
-				
-			li t0, MOV_UP
-			beq t0, s3, .up
-				    
-			li t0, MOV_DOWN
-			beq t0, s3, .down
-				    
-			li t0, MOV_LEFT
-			beq t0, s3, .left
-	
-	.move:
-		mv a0, s0
-        	mv a1, s1
-        	lw a2, color_red
-        	li t0, PADDLE_LENGTH
-        	add a3, a1, t0
-	        jal draw_vertical_line
-		# The return values of the new y-top position
-	    	mv a0, s0
-	    	mv a1, s1
-	    	mv a2, s3
-	
-	    	lw ra, 0(sp)
-	    	lw s0, 4(sp)
-	    	lw s1, 8(sp)
-	    	lw s2, 12(sp)
-	    	lw s3, 16(sp)
-	    	addi sp, sp 20
-	    
-	    	jr ra		
 
 
 
