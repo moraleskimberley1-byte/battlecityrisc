@@ -87,10 +87,10 @@
 
 .eqv PADDLE_LENGTH 0
 
-.eqv TOP_PADDLE_Y_ROW 0
-.eqv BOTTOM_PADDLE_Y_ROW 31 #  31 - 5 = 26 Thats the lowest point that paddle y can reach
-.eqv LEFT_PADDLE_X_COL 0
-.eqv RIGHT_PADDLE_X_COL 63
+.eqv TOP_PADDLE_Y_ROW 4
+.eqv BOTTOM_PADDLE_Y_ROW 20 #  31 - 5 = 26 Thats the lowest point that paddle y can reach
+.eqv LEFT_PADDLE_X_COL 5
+.eqv RIGHT_PADDLE_X_COL 50
 
 .eqv PLAYER_1_PADDLE_X_POS 2
 .eqv PLAYER_2_PADDLE_X_POS 255
@@ -289,7 +289,7 @@ new_game:
     start_game:
     	sw zero, KEY_STATUS_ADDRESS, t0 # This clears the status if a key was pressed
     	
-    j new_round	
+    j new_round
     
     play:
     	li t0, 1
@@ -332,25 +332,18 @@ new_round:
 	
 	jal clear_board
 
-	lw a0, p1_score
-	li a1, P1_SCORE_COLUMN
-	jal draw_score
+	jal barreras_laterales
+	jal draw_tilesBrick1
+	jal draw_tilesMetal1
+	jal draw_tanks
+	jal draw_life
+	jal draw_aguila
 	
-	lw a0, p2_score
-	li a1, P2_SCORE_COLUMN
-	jal draw_score
-	
-	li a0, PLAYER_1_PADDLE_X_POS
-	mv a1, s4
+	lw a0, player_x
+	lw a1, player_y
 	lw a2, color_red
 	li a3, MOV_STAY
-	#jal	draw_paddle
-	
-	li a0, PLAYER_2_PADDLE_X_POS 
-	mv a1, s5
-	lw a2, color_red
-	li a3, MOV_STAY
-	#jal draw_paddle
+	jal draw_paddle
 	
 	li a0, 1000
 	li a7, 32		
@@ -380,7 +373,6 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal nivel1
 		jal check_collisions
 		#jal move_ball
 		
@@ -394,7 +386,11 @@ main_game_loop:
 		sw a0, player_x, t0 
 		sw a1, player_y, t0
 		
+		li s0, MOV_STAY
+		#li s1, MOV_STAY
 		
+		lw a0, player_x
+		lw a1, player_y	
 	
 	.start_ai:
 		lw t0, player_mode
@@ -473,13 +469,13 @@ adjust_dir:
 	.adjust_dir_right_up:
 		li t1, ASCII_A
 		bne t0, t1, .adjust_dir_right_down
-		li s1, MOV_RIGHT
+		li s0, MOV_LEFT
 		j .adjust_dir_done
 		
 	.adjust_dir_right_down:
 		li t1, ASCII_D
 		bne t0, t1, .adjust_dir_none
-		li s1, MOV_LEFT
+		li s0, MOV_RIGHT
 		j .adjust_dir_done
 		
 	.adjust_dir_none:
@@ -527,7 +523,36 @@ check_collisions:
 .no_collision:
 	jr ra
 
+
+check_color_collision:
+		
+    	#----------------Chequea el bloque x+1--------------------
+    	slli t4, s0, 2 	#pos x la multiplico por 4          
+    	slli t5, s1, 8 	#pos y la multiplico por 256         
+    	add t6, t4, t5 	#Suma para obtener posicion gp
 	
+    	addi t6,t6,4 	#A la suma, se le suma 4 para comparar con la derecha
+    	add t6, gp, t6 	#Me coloco en la posicion de gp en x+1
+    	lw t3, 0(t6)       # Carga el valor de color desde la direccin calculada en t3
+    
+    	#----------------Chequea el bloque x-1--------------------
+    	addi t6, t6, -8         
+    	lw t3, 0(t6)           
+
+
+	#----------------Chequea el bloque y-1--------------------
+
+    	addi t6, t6, -252         
+    	lw t3, 0(t6)  
+    	
+    	#----------------Chequea el bloque y+1--------------------
+
+    	addi t6, t6, 512         
+    	lw t3, 0(t6)   
+    	
+    	jr ra
+    	
+    	
 # Function: move_ball
 # Paramenters:
 #	The function does not have parameters, but due to speed internally uses the following conventions
@@ -2517,7 +2542,7 @@ draw_paddle:
 	mv s2, a2
 	mv s3, a3
 	
-	
+	jal check_color_collision
 
 	li t0, MOV_STAY 
     	beq t0, s3, .no_mov 
@@ -4212,24 +4237,6 @@ draw_win:
 	
 	
 	
-#level 1
-nivel1:
-	addi sp, sp -4
-	sw ra, 0(sp)
-	
-	#jal draw_level_screen
-	
-	jal draw_tilesBrick1
-	jal draw_tilesMetal1
-	jal draw_aguila
-	jal barreras_laterales
-	jal draw_life
-	jal draw_tanks
-	
-
-	lw ra, 0(sp)
-	addi sp, sp,4
-	jr ra	
 
 #level 2
 nivel2:
