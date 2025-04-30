@@ -259,6 +259,10 @@
 	
 	contador_tanques: .word 20
 	
+	timer_movement: .word 0
+	
+	timer_invulnerability: .word 0
+	
 .text
 
 new_game:
@@ -314,6 +318,8 @@ new_game:
 # but if it were an internal function, it should save each state.
 new_round:
 	#Initialize of the required register state for  the new round
+	sw zero, timer_invulnerability, t2
+	
 	li t0, 1
 	sw t0, ball_y_speed, t1
 	li t0, -1
@@ -331,7 +337,8 @@ new_round:
 	li s7, INITIAL_BALL_Y_POS
 	
 	jal clear_board
-
+	jal draw_level_screen
+	jal clear_board
 	jal barreras_laterales
 	jal draw_tilesBrick1
 	jal draw_tilesMetal1
@@ -350,11 +357,57 @@ new_round:
 	ecall		# 1 second delay
 
 	j main_game_loop
-
-
-
 	
+#level 2
+nivel2:
 	
+	jal clear_board
+	#jal draw_level2_screen
+	#jal clear_board
+	jal barreras_laterales
+	jal draw_tilesBrick2
+	jal draw_tilesMetal2
+	jal draw_tilesBosque2
+	jal draw_tanks
+	jal draw_life
+	jal draw_aguila
+	
+	lw a0, player_x
+	lw a1, player_y
+	lw a2, color_red
+	li a3, MOV_STAY
+	jal draw_paddle
+	
+	li a0, 1000
+	li a7, 32		
+	ecall		# 1 second delay
+
+	j main_game_loop
+	
+#level 3
+nivel3:
+	jal clear_board
+	#jal draw_level3_screen
+	jal draw_tilesBrick3
+	jal draw_tilesMetal3
+	jal draw_tilesBosque3
+	jal draw_aguila
+	jal barreras_laterales
+	jal draw_life
+	jal draw_tanks
+	
+	lw a0, player_x
+	lw a1, player_y
+	lw a2, color_red
+	li a3, MOV_STAY
+	jal draw_paddle
+	
+	li a0, 1000
+	li a7, 32		
+	ecall		# 1 second delay
+
+	j main_game_loop
+
 # Function: main_game_loop
 # This function is the main game loop of the game when playing
 #	The function does not have parameters, but due to speed internally uses the following conventions
@@ -484,92 +537,175 @@ adjust_dir:
 	.adjust_dir_done:
 		jr ra
 		
-#FunctionL check_collisions
-# Parameters:
-#	a0: ball x pos
-#	a1: ball Y pos
-# Return: 
-#	void.
-check_collisions:
-	# Solo checamos colisiones con bloques
-	# y hacemos rebotar la pelota
-	
-	# Limitar chequeo en X
-	li t0, 5      # X mínimo donde puede haber bloques
-	blt s6, t0, .no_collision
-	li t0, 50     # X máximo donde puede haber bloques
-	bgt s6, t0, .no_collision
-
-	# Limitar chequeo en Y
-	li t0, 4      # Y mínimo
-	blt s7, t0, .no_collision
-	li t0, 24     # Y máximo donde hay bloques
-	bgt s7, t0, .no_collision
-
-	# Si está dentro del rango de los bloques:
-	# Borrar el bloque
-	lw a2, color_black   # Color negro para borrar
-	mv a0, s6            # X posición bola
-	mv a1, s7            # Y posición bola
-	jal draw_point       # Borramos el punto donde impactó
-
-	# Rebota la pelota verticalmente (cambia su dirección Y)
-	lw t0, ball_y_dir
-	not t1, zero
-	xor t0, t0, t1
-	addi t0, t0, 1
-	sw t0, ball_y_dir, t1
-
-.no_collision:
-	jr ra
-
-
+		
+# Function: check_color_collision
+# This function checks if the player will collide with a blocking object
+# in any of the four main directions: right, left, up, or down, based on their current (x, y) position.
+# It reads the color values from memory and compares them against blocking colors.
+#
+# The function does not receive parameters directly, but by convention, internally uses the following registers:
+#     s0 stores the current x position of the player
+#     s1 stores the current y position of the player
+#     gp stores the base address of the game map in memory
+#
+# Temporarily uses the following registers for calculations:
+#     t1 stores the color_gray value (blocking color)
+#     t2 stores the color_brown value (blocking color)
+#     t3 stores the color read from memory at the position being checked
+#     t4 stores the x position scaled (x * 4) for memory offset
+#     t5 stores the y position scaled (y * 256) for memory offset
+#     t6 stores the effective memory address for the block being checked
+#
+# Return:
+#     void (jumps to blocking labels if collision is detected)
+		
 check_color_collision:
 		
-    	#----------------Chequea el bloque x+1--------------------
     	slli t4, s0, 2 	#pos x la multiplico por 4          
     	slli t5, s1, 8 	#pos y la multiplico por 256         
-    	add t6, t4, t5 	#Suma para obtener posicion gp
+    	add t6, t4, t5 	#Suma para obtener posicion gp (direccion fisica del jugador)
+    	
+    	#colores bloqueantes
+    	lw t2, color_brown
+    	lw t1, color_gray
 	
+	#CASOOOOOOOOOS ESPECIALEEEEEEEEEES -_-
+	
+	#----------izquierda arriba-----------------
+	addi t4, t6, -4	#Izq jugador
+	addi t5, t6,-256	#Arriba jugador
+	
+	add t4, gp, t4
+	lw t4,0(t4) #Guardo el color izq al jugador
+
+    	add t5, gp, t5
+	lw t5,0(t5) #Guardo el color arriba del jugador
+	
+	#compruebo que izquierda sea gris o cafe
+        beq  t4, t2, .check_up #si izquierda==cafe brinque a revisar arriba
+        beq  t4, t1, .check_up #o si es gris, brinque
+	j .no_left_up
+	
+	.check_up:
+		#compruebo arriba si es cafe o gris
+		beq  t5, t2, .left_up_blocked # si arriba==cafe bloquee izq-up
+		beq t5, t1, .left_up_blocked #o si es igual a gris bloquee
+		j .no_left_up
+	
+	.no_left_up:
+	    # continúa con el resto del código...
+	    
+	# -----------------izquierda-abajo-------------------
+	addi  t4, t6,  -4      #izq del jugador
+	addi  t5, t6, 256    #abajo del jugador
+	add   t4, gp, t4
+	lw    t4, 0(t4)       # color izquierda
+	add   t5, gp, t5
+	lw    t5, 0(t5)       # color abajo
+	
+	#comprobamos que izquierda es cafe o gris
+	beq   t4, t2, .check_down #si izquierda es cafe brinque a revisar abajo
+	beq   t4, t1, .check_down #o si es gris, reivse abajo
+	j .no_left_down
+	
+	#revisa si el color de abajo es cafe o gris
+	.check_down:
+		beq   t5, t2, .left_down_blocked #si abajo tambien es cafe bloquee
+		beq   t5, t1, .left_down_blocked#o si es gris, bloquee
+		j .no_left_down
+
+	.no_left_down:
+	
+	# -----------------derecha-arriba-------------------
+	addi  t4, t6,  4      #derecha
+	addi  t5, t6, -256    # arriba
+	add   t4, gp, t4
+	lw    t4, 0(t4)       # color derecha
+	add   t5, gp, t5
+	lw    t5, 0(t5)       # color arriba
+	
+	#comprobamos que derecha sea cafe o gris
+	beq   t4, t2, .check_derUp #si derecha es cafe, brinque a revisar arriba
+	beq   t4, t1, .check_derUp #o si es gris, revise arriba
+	j .no_right_up
+	
+	#ahora revisamos si arriba es gris o cafe
+	.check_derUp:
+		beq   t5, t2, .right_up_blocked#si arriba tambien es cafe, bloquee
+		beq   t5, t1, .right_up_blocked#o si es gris, bloquee
+		j .no_right_up
+		
+	.no_right_up:
+	
+	# -----------------derecha-abajo-------------------
+	addi  t4, t6,  4      #derecha
+	addi  t5, t6, 256    #abajo
+	add   t4, gp, t4
+	lw    t4, 0(t4)       # color derecha
+	add   t5, gp, t5
+	lw    t5, 0(t5)       # color abajo
+	
+	#comprobamos que derecha sea cafe o gris
+	beq   t4, t2, .check_derDown #si derecha es cafe, revise el bloque de abajo
+	beq   t4, t1, .check_derDown #o si es gris, revise abajo
+	j .no_right_down
+	
+	#comprobamos loa colores de abajo
+	.check_derDown:
+		beq   t5, t2, .right_down_blocked #si abajo es cafe bloquee
+		beq   t5, t1, .right_down_blocked #o si es gris, bloquee
+		j .no_right_down
+		
+	.no_right_down:
+	
+	
+	#----------------Chequea el bloque x+1 (derecha)--------------------
     	addi t6,t6,4 	#A la suma, se le suma 4 para comparar con la derecha
     	add t6, gp, t6 	#Me coloco en la posicion de gp en x+1
     	lw t3, 0(t6)       # Carga el valor de color desde la direccin calculada en t3
-    	
-    	lw t2, color_brown
-    	beq t3, t2, .right_blocked
-    	
-    	lw s2, color_gray
-    	beq t3,s2, .right_blocked
+
+	beq t2, t3, .right_blocked #si derecha==cafe, boquee el movimiento a la derecha
+    	beq t3, t1, .right_blocked # o si es gris
     
-    	#----------------Chequea el bloque x-1--------------------
+    	#power up
+    	#----------------Chequea el bloque x-1 (izquierda)--------------------
     	addi t6, t6, -8         
     	lw t3, 0(t6)   
     	
-    	beq t3, t2, .left_blocked  
-
-	
-    	beq s2,t3, .left_blocked
+    	beq t3, t2, .left_blocked #si izquierda==cafe, boquee el movimiento a la derecha
+    	beq t3, t1, .left_blocked #o si es gris
     	
-	#----------------Chequea el bloque y-1--------------------
+	#----------------Chequea el bloque y-1(arriba)--------------------
     	addi t6, t6, -252         
     	lw t3, 0(t6)  
     	
-    	beq t2, t3, .up_blocked
+    	beq t2, t3, .up_blocked #si arriba==cafe, boquee el movimiento a la derecha
+    	beq t1, t3, .up_blocked #o si es gris
     	
-    	beq s2, t3, .up_blocked
-    	
-    	#----------------Chequea el bloque y+1--------------------
+    	#----------------Chequea el bloque y+1(abajo)--------------------
     	addi t6, t6, 512         
     	lw t3, 0(t6)   
-    	beq t2, t3, .down_blocked
     	
-    	
-    	beq t3, s2, .down_blocked
-    	
-    	
+    	beq t2, t3, .down_blocked #si abajo==cafe, boquee el movimiento a la derecha
+ 	beq t3, t1, .down_blocked # o si es gris
+
     	jr ra
     	
-
+invulnerabilidad:
+	addi sp, sp, -4
+ 	sw ra, 0(sp)
+ 	
+ 	lw t1, timer_movement
+	addi t1,t1,1
+	li t2, 50
+ 	sw t1, timer_movement, t3
+	bne t2, t1, .invulnerability
+ 	
+ 	.invulnerability:
+ 	
+ 	lw ra, 0(sp)
+ 	addi sp, sp, 4
+	jr ra
     	
 # Function: draw_paddle
 # Parameters:
@@ -610,8 +746,6 @@ draw_paddle:
     	li t0, MOV_LEFT
     	beq t0, s3, .left
     
-	
-	
 	#The default case is the up movement
 	
 	.up: 
@@ -661,6 +795,8 @@ draw_paddle:
 	        beq s0, t0, .no_mov
 	        addi s0, s0, 1
 	        j .move
+        
+    	
 	
 	.no_mov:
 		#set the return value to MOV_STAY
@@ -727,6 +863,55 @@ draw_paddle:
 				    
 			li t0, MOV_LEFT
 			beq t0, s3, .left
+			
+			j .move
+	        
+	        .left_up_blocked:
+	        
+        		li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+	    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+			
+			li t0, MOV_RIGHT
+			beq t0, s3, .right
+			j .move
+				    
+	        .left_down_blocked:
+	        
+        		li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+	    
+			li t0, MOV_UP
+			beq t0, s3, .up
+			
+			li t0, MOV_RIGHT
+			beq t0, s3, .right
+			j .move
+		.right_up_blocked:
+	        
+        		li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+	    
+			li t0, MOV_DOWN
+			beq t0, s3, .down
+			
+			li t0, MOV_LEFT
+			beq t0, s3, .left
+			j .move
+			
+		.right_down_blocked:
+	        
+        		li t0, MOV_STAY 
+			beq t0, s3, .no_mov 
+	    
+			li t0, MOV_UP
+			beq t0, s3, .up
+			
+			li t0, MOV_LEFT
+			beq t0, s3, .left
+			
 	
 	.move:
 		mv a0, s0
@@ -843,7 +1028,93 @@ play_point_sound:
 	#lw t0, p1_score
 	#li t1, GAME_WIN_POINTS
 	#bne t0, t1, .game_over_text
+#Function: kill_enemy_counter
+#Parameters:
+#t3: contador enemigos  						
+
+kill_tank_counter:
+	addi sp,sp,-4
+	sw ra, 0(sp)
 	
+	lw t3, contador_tanques
+	addi t3, t3, -1
+			
+	bne t3, x0, .no_haga
+	jal nivel2
+	.back:
+	.no_haga:
+	
+	sw t3, contador_tanques, t2
+	lw ra, 0(sp)
+	addi sp, sp,4
+	jr ra	
+
+kill_count_tank:
+    addi sp, sp, -4
+    sw ra, 0(sp)
+
+    lw a2, color_black
+    # Coordenadas (29,2); (31,2); (33,2)
+    li s0, 56
+    li s1, 6
+    jal check_and_draw
+    li s1, 8
+    jal check_and_draw
+    li s1, 10
+    jal check_and_draw
+    li s1, 12
+    jal check_and_draw
+    li s1, 14
+    jal check_and_draw
+    li s1, 16
+    jal check_and_draw
+    li s1, 18
+    jal check_and_draw
+    li s1, 20
+    jal check_and_draw
+    li s1, 22
+    jal check_and_draw
+    li s1, 24
+    jal check_and_draw
+    li s0, 59
+    jal check_and_draw
+    li s1, 6
+    jal check_and_draw
+    li s1, 8
+    jal check_and_draw
+    li s1, 10
+    jal check_and_draw
+    li s1, 12
+    jal check_and_draw
+    li s1, 14
+    jal check_and_draw
+    li s1, 16
+    jal check_and_draw
+    li s1, 18
+    jal check_and_draw
+    li s1, 20
+    jal check_and_draw
+    li s1, 22
+    jal check_and_draw
+    li s1, 24
+    jal check_and_draw
+    
+	check_and_draw:
+	    slli t4, s0, 2   # pos x la multiplico por 4
+	    slli t5, s1, 8   # pos y la multiplico por 256
+	    add t6, t4, t5   # Suma para obtener posicion gp
+	    add t6, gp, t6
+	    lw t3, 0(t6)
+	    beq t3, zero, .prepare_draw_point
+	    jr ra
+
+	    .prepare_draw_point:
+   		mv a0, s0
+    		mv a1, s1
+   		jal draw_point
+    lw ra, 0(sp)
+    addi sp, sp, 4
+    jr ra
 
 draw_game_over:
 	# G
@@ -1104,7 +1375,7 @@ draw_game_over:
 draw_level_screen:
 	addi sp, sp, -4
 	sw ra, 0(sp)
-	
+
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 4
@@ -1375,11 +1646,12 @@ draw_level_screen:
 	lw ra, 0(sp)
 	addi sp, sp, 4
 	
+	li a0, 1000
+	li a7, 32		
+	ecall		# 1 second delay
+	
 	jr ra 
 	
-
-
-
 	
 barreras_laterales:
 	
@@ -2926,17 +3198,11 @@ draw_title_screen:
 	addi sp, sp, -4
 	sw ra, 0(sp)
 
-	# The upper lines
-	#li a0, 10
-	#li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	#lw a2, color_red
-	#li a3, 53
-	#jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 1
-	lw a2, color_cyan
+	lw a2, color_yellow
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -2946,13 +3212,6 @@ draw_title_screen:
 	lw a2, color_green
 	li a3, 61
 	jal draw_horizontal_line
-	
-	# The below lines
-	#li a0, 10
-	#li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
-	#lw a2, color_red
-	#li a3, 53
-	#jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
@@ -2964,7 +3223,7 @@ draw_title_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
 	addi a1, a1, 2
-	lw a2, color_cyan
+	lw a2, color_yellow
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -2972,7 +3231,7 @@ draw_title_screen:
 	# The B
 	li a0, PONG_TEXT_X
 	li a1, PONG_TEXT_Y
-	lw a2, color_clay
+	lw a2, color_rosa
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -3474,7 +3733,7 @@ draw_title_screen:
 	#The k
 	li a0, NAME_TEXT_X
 	li a1, NAME_TEXT_Y
-	lw a2, color_cyan
+	lw a2, color_yellow
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 		
@@ -3924,47 +4183,7 @@ draw_life:
 	addi sp, sp,4
 	jr ra	
 	
-#SISTEMA DE CONTADOR DE TANQUES EN PANTALLA
-#erase_tanks:
-#	addi sp,sp,-4
-#	sw ra, 0(sp)	
-#	lw a2, color_black
-	
-#	lw t3, contador_tanques
-#	addi t3, t3, -1
 
-#	li a5, 2
-#	li a6, 1
-#	li a7,0		
-#	bne a5, t3, .life_2
-	
-#	li a0, 5
-#	li a1, 1
-#	jal draw_point
-
-#	.life_2:
-#		bne a6, t3, .life_1
-	
-#		li a0, 3
-#		li a1, 1	
-#		jal draw_point
-	
-#	.life_1:
-#		bne a7, t3, .nada
-	
-#		li a0, 1
-#		li a1, 1		
-#		jal draw_point
-		
-#	.nada:
-#		bne t3, x0, .dale
-#		jal game_over
-#	.dale:
-	
-#	sw t3, contador_tanques, t2
-#	lw ra, 0(sp)
-#	addi sp, sp,4
-#	jr ra
 	   
     #Codigo pintar tanques
 draw_tanks:
@@ -4258,40 +4477,7 @@ draw_win:
 	
 	
 
-#level 2
-nivel2:
-	addi sp, sp -4
-	sw ra, 0(sp)
-	
-	#jal draw_level_screen
-	jal draw_tilesBrick2
-	jal draw_tilesMetal2
-	jal draw_tilesBosque2
-	jal draw_aguila
-	jal barreras_laterales
-	jal draw_life
-	jal draw_tanks
-	
-	lw ra, 0(sp)
-	addi sp, sp,4
-	jr ra	
-	
-#level 3
-nivel3:
-	addi sp, sp -4
-	sw ra, 0(sp)
-	#jal draw_level_screen
-	jal draw_tilesBrick3
-	jal draw_tilesMetal3
-	jal draw_tilesBosque3
-	jal draw_aguila
-	jal barreras_laterales
-	jal draw_life
-	jal draw_tanks
-	
-	lw ra, 0(sp)
-	addi sp, sp,4
-	jr ra
+
 	
 # Function: clear_key_press
 # Parameters:
