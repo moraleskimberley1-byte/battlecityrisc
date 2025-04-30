@@ -68,8 +68,8 @@
 .eqv MOV_RIGHT 4
 .eqv MOV_LEFT 3
 .eqv MOV_STAY 0
-.eqv draw_tank 5
-.eqv draw_bullet 6
+.eqv draw_tank 6
+.eqv draw_bullet 5
 
 
 .eqv INITIAL_PADDLE_POSITION 13
@@ -93,7 +93,6 @@
 .eqv RIGHT_PADDLE_X_COL 50
 
 .eqv PLAYER_1_PADDLE_X_POS 2
-.eqv PLAYER_2_PADDLE_X_POS 255
 
 .eqv FIRST_COLUMN 0
 .eqv LAST_COLUMN 63
@@ -157,12 +156,13 @@
 	color_white:	.word 0x00ffffff
 	color_black:	.word 0x00000000
 	color_red:	.word 0x00ff0000
-	color_cyan: 	.word 0x0000aaff
+	color_cyan: 	.word 0x0000FFFF
 	color_green:	.word 0x0017df25
 	color_brown:    .word 0x008B4513
 	color_orange:	.word 0x00ffa500
 	color_gray:	.word 0x00808080
 	color_rosa:     .word 0xFF4080
+	color_palorosa: .word 0x00DE6FA1
 	color_piel:	.word 0x00F5E49C
 	color_dest:	.word 0x0087CEEB
 	color_blue:	.word 0x002596BE
@@ -173,15 +173,15 @@
 	
 	base_enemy_color: .word 0x006F3198
 	#Morado
-	color_enemy_1:  .word 0x006F3198
-	#Verde
+	color_enemy_1:  .word 0x00ADD8E6
+	#celeste
 	color_enemy_2:	.word 0x0022B14C
 	#Naranja
 	color_enemy_3:	.word 0x00FF7E00
 	
-	color_powerup_speed:	.word 0x00F32C2C
-	color_powerup_add:	.word 0x00F42424
-	color_powerup_range:	.word 0x00F71A1A
+	color_powerup_granada:	.word 0x00ADFF2F #verde limon
+	color_powerup_helmet:	.word 0x00C8A2C8 #lila
+	color_powerup_showel:	.word 0x00F5F5DC #beige
 	
 	color_clay:	.word 0x00ef112d
 	
@@ -199,12 +199,12 @@
 	computer_speed:	.word 0		#Used after first collision
 	level:		.word 6		
 	
+	banco_dir: .word 0
+	bullet_active: .word 0
+	bullet_pos_x: .word 0
+	bullet_pos_y: .word 0
 	
-	
-	gp_value_up: .asciz "gp_up="
-	gp_value_down: .asciz "gp_down="
-	gp_value_left: .asciz "gp_left="
-	gp_value_right: .asciz "gp_right="
+	bomb_erase: .word 0
 	
 	
 	life1_x: .word 1
@@ -286,7 +286,6 @@ new_game:
     one_player_mode:
     	li t0, 1
     	sw t0, player_mode, t1
-    	#jal draw_level_screen
 
     	j start_game
     	
@@ -326,6 +325,8 @@ new_round:
 	sw t0, ball_y_dir, t1
 	sw zero, computer_speed, t1
 	sw zero, computer_count, t1
+	
+	sw zero, bullet_active, t1
 	
 	li s0, MOV_STAY
 	li s1, MOV_STAY
@@ -426,8 +427,8 @@ main_game_loop:
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal check_color_collision
-		#jal move_ball
+		jal barreras_laterales
+		
 		
 	#movimiento player
 		lw a0, player_x
@@ -527,8 +528,13 @@ adjust_dir:
 		
 	.adjust_dir_right_down:
 		li t1, ASCII_D
-		bne t0, t1, .adjust_dir_none
+		bne t0, t1, .shoot_bullet
 		li s0, MOV_RIGHT
+		j .adjust_dir_done
+	.shoot_bullet:
+		li t1, ASCII_T
+		bne t0, t1, .adjust_dir_none
+		li s0, draw_bullet
 		j .adjust_dir_done
 		
 	.adjust_dir_none:
@@ -559,8 +565,7 @@ adjust_dir:
 # Return:
 #     void (jumps to blocking labels if collision is detected)
 		
-check_color_collision:
-		
+check_color_collision:	
     	slli t4, s0, 2 	#pos x la multiplico por 4          
     	slli t5, s1, 8 	#pos y la multiplico por 256         
     	add t6, t4, t5 	#Suma para obtener posicion gp (direccion fisica del jugador)
@@ -667,7 +672,6 @@ check_color_collision:
 	beq t2, t3, .right_blocked #si derecha==cafe, boquee el movimiento a la derecha
     	beq t3, t1, .right_blocked # o si es gris
     
-    	#power up
     	#----------------Chequea el bloque x-1 (izquierda)--------------------
     	addi t6, t6, -8         
     	lw t3, 0(t6)   
@@ -690,8 +694,48 @@ check_color_collision:
  	beq t3, t1, .down_blocked # o si es gris
 
     	jr ra
+
+check_color_powerUp:
+	slli t4, s0, 2 	#pos x la multiplico por 4          
+    	slli t5, s1, 8 	#pos y la multiplico por 256         
+    	add t6, t4, t5 	#Suma para obtener posicion gp (direccion fisica del jugador)
     	
-invulnerabilidad:
+    	#carga de colores del powerUp
+    	lw t2, color_powerup_granada
+    	lw, t1, color_powerup_helmet
+    	lw, t0, color_powerup_showel
+    	
+	#----------------Chequea el bloque x+1 (derecha)--------------------
+    	addi t6,t6,4 	#A la suma, se le suma 4 para comparar con la derecha
+    	add t6, gp, t6 	#Me coloco en la posicion de gp en x+1
+    	lw t3, 0(t6)       # Carga el valor de color desde la direccin calculada en t3
+
+	beq t3, t2, .borrelo
+	j powerup_helmet
+	
+	.borrelo:
+    
+    	#----------------Chequea el bloque x-1 (izquierda)--------------------
+    	addi t6, t6, -8         
+    	lw t3, 0(t6)   
+    	
+    	
+    	
+	#----------------Chequea el bloque y-1(arriba)--------------------
+    	addi t6, t6, -252         
+    	lw t3, 0(t6)  
+    	
+    	
+    	
+    	#----------------Chequea el bloque y+1(abajo)--------------------
+    	addi t6, t6, 512         
+    	lw t3, 0(t6)   
+    	
+
+
+    	jr ra
+    	
+powerup_helmet:
 	addi sp, sp, -4
  	sw ra, 0(sp)
  	
@@ -745,6 +789,9 @@ draw_paddle:
     
     	li t0, MOV_LEFT
     	beq t0, s3, .left
+    	
+    	li t0, draw_bullet
+    	beq t0, s3, .bullet
     
 	#The default case is the up movement
 	
@@ -796,8 +843,64 @@ draw_paddle:
 	        addi s0, s0, 1
 	        j .move
         
-    	
+    	.bullet:
+    		#dispare la bomba 
+		la t1, bullet_active
+		lw t0, 0(t1)
+		bne t0, zero, .no_bullet
+		
+		#posicion inicial de la bala
+		mv   s6, s0                    # s6 = paddle_x
+	    	li   t0, PADDLE_LENGTH
+	    	srai t0, t0, 1                 # t0 = PADDLE_LENGTH/2
+	    	add  s7, s1, t0                # s7 = paddle_y + mitad
 	
+	    	# 2) Velocidad de la bala según facing_dir
+	    	la   t1, banco_dir
+	    	lw   t0, 0(t1)
+	    	li   t1, MOV_UP
+	    	beq  t0, t1, .dir_up
+	    	li   t1, MOV_DOWN
+	    	beq  t0, t1, .dir_down
+	    	li   t1, MOV_LEFT
+	    	beq  t0, t1, .dir_left
+	    	li   t1, MOV_RIGHT
+	    	beq  t0, t1, .dir_right
+	    	# defecto → arriba
+		.dir_up:
+    			li   s2, 0
+    			li   s3, -1
+    			j    .dir_done
+		.dir_down:
+		    	li   s2, 0
+		    	li   s3,  1
+		    	j    .dir_done
+		.dir_left:
+		    	li   s2, -1
+		    	li   s3,  0
+		    	j    .dir_done
+		.dir_right:
+		    	li   s2,  1
+		    	li   s3,  0
+		
+		.dir_done:
+		    	# 3) Activar y dibujar bala
+    li   t0, 1
+    la   t1, bullet_active   # t1 ← &bullet_active
+    sw   t0, 0(t1)           # *(&bullet_active) = 1
+
+    mv   a0, s6
+    mv   a1, s7
+    lw   a2, color_white
+    jal  draw_point
+
+	
+		j .no_bullet
+	
+	.no_bullet:   
+		# forzar que paleta no se mueva
+    		li   s3, MOV_STAY
+    		j    .move
 	.no_mov:
 		#set the return value to MOV_STAY
 		li s3, MOV_STAY
@@ -816,7 +919,11 @@ draw_paddle:
 	    
 	    		li t0, MOV_LEFT
 	    		beq t0, s3, .left
-	    		j .move
+	    		
+	    		li t0, draw_bullet
+    	    		beq t0, s3, .bullet
+    	    
+	    		j .move	
 	    		
 	    	.down_blocked:
 		    	li t0, MOV_STAY 
@@ -831,7 +938,9 @@ draw_paddle:
 					    
 			li t0, MOV_LEFT
 			beq t0, s3, .left
-					    
+			
+			li t0, draw_bullet
+    	    		beq t0, s3, .bullet	    
 			j .move
 					
 		
@@ -846,8 +955,10 @@ draw_paddle:
 			beq t0, s3, .down
 				    
 			li t0, MOV_RIGHT
-			beq t0, s3, .right	
-				        
+			beq t0, s3, .right
+				
+			li t0, draw_bullet
+    	    		beq t0, s3, .bullet	        
 			j .move
 	    
 	
@@ -863,6 +974,9 @@ draw_paddle:
 				    
 			li t0, MOV_LEFT
 			beq t0, s3, .left
+			
+			li t0, draw_bullet
+    	    		beq t0, s3, .bullet
 			
 			j .move
 	        
@@ -912,7 +1026,6 @@ draw_paddle:
 			li t0, MOV_LEFT
 			beq t0, s3, .left
 			
-	
 	.move:
 		mv a0, s0
         	mv a1, s1
@@ -934,43 +1047,70 @@ draw_paddle:
 	    
 	    	jr ra		
     	
-# Function: move_ball
+# Function: move_bullet
 # Paramenters:
 #	The function does not have parameters, but due to speed internally uses the following conventions
 #		s0 stores the p1 dir
 #		s1 stores the p2 dir
-#		s2 stores thel ball x velocity
-#		s3 stores the ball y velocity
+#		s2 ← velocidad X de la bala
+#		s3 ← velocidad Y de la bala
 #		s4 stores the player 1 paddle position
 #		s5 stores the player 2 paddle position
-#		s6 stores the ball x position
-# 		s7 stores the ball y position
+#		s6 ← posición X de la bala
+# 		s7 ← posición Y de la bala
 # Return:
 # 	void.
-move_ball:
+move_bullet:
 	addi sp, sp -4
 	sw ra, 0(sp)
 	
-	mv a0, s6
-	mv a1, s7
-	lw a2, color_black
-	jal draw_point
+	# borrar pixel viejo
+    la   t1, bullet_pos_x 
+    lw s6, 0(t1)
+    la   t1, bullet_pos_y 
+    lw s7, 0(t1)
+    
+    mv   a0, s6
+    mv   a1, s7
+    lw   a2, color_black
+    jal  draw_point
 	
 	add s6, s6, s2 # add the x speed to the x coordinate
-	li t0, BALL_Y_VELOCITY_REDUCTION
-	add s3, s3, t0
-	bgt s3, zero, .no_y_change
+	add  s7, s7, s3 
 	
-	.change_y:
-		lw t0, ball_y_dir
-		add s7, s7, t0
-		lw s3, ball_y_speed
 	
-	.no_y_change:
-		mv a0, s6
-		mv a1, s7	
-		lw a2, color_white #color del jugador
-		jal draw_point
+	 # guardar nueva posición
+    la   t1, bullet_pos_x
+    sw s6, 0(t1)
+    la   t1, bullet_pos_y 
+    sw s7, 0(t1)
+    
+	# límites de pantalla
+    li   t0, 512
+    blt  s6, zero,  .kill
+    bge  s6, t0,    .kill
+    li   t0, 256
+    blt  s7, zero,  .kill
+    bge  s7, t0,    .kill
+
+    # dibujar bala nueva
+    mv   a0, s6
+    mv   a1, s7
+    lw   a2, color_yellow
+    jal  draw_point
+    j    .end_bullet
+
+.kill:
+    # borrar último pixel y desactivar
+    mv   a0, s6
+    mv   a1, s7
+    lw   a2, color_black
+    jal  draw_point
+    la   t1, bullet_active
+    li   t0, 0
+    sw   t0, 0(t1)
+
+.end_bullet:
 			
 	lw ra, 0(sp)
 	addi sp, sp, 4
@@ -991,37 +1131,23 @@ p1_loses_round:
 	li t1, GAME_WIN_POINTS
 	beq t0, t1, game_over
 	
-	j play_point_sound
-	
-p2_loses_round:
-	#Incremente player 1's score
-	lw t0, p1_score
-	addi t0, t0, 1
-	sw t0, p1_score, t1
-	
-	# Set  up the next round
-	li t0, BALL_LEFT_DIR
-	sw t0, ball_x_dir, t1
-	jal clear_key_press
-		
-	lw t0, p1_score
-	li t1, GAME_WIN_POINTS
-	beq t0 ,t1,game_over
-		
-	j play_point_sound
-	
-play_point_sound:
-	# Plays a sound when a player scores
-	li a0, 80
-	li a1, 300
-	li a2, 121
-	li a3, 127
-	li a7, 31
-	ecall
-	
 	j new_round
 		
+ game_over:
 	
+	jal clear_board
+	jal draw_game_over
+		
+	select:
+    	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
+    	li t1, ASCII_2
+    	beq t0, t1, play
+    	   	
+    	li a0, 250
+    	li a7, 32
+    	ecall
+    	
+    	j select # If a key was not pressed go back to the loop	
 #end_game:
 	#jal clear_board
 
@@ -1386,14 +1512,14 @@ draw_level_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 5
-	lw a2, color_green
+	lw a2, color_orange
 	li a3, 61
 	jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 6
-	lw a2, color_red
+	lw a2, color_rosa
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -1632,14 +1758,14 @@ draw_level_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 18
-	lw a2, color_green
+	lw a2, color_orange
 	li a3, 61
 	jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 17
-	lw a2, color_red
+	lw a2, color_rosa
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -1739,26 +1865,12 @@ barreras_laterales:
 	jr ra
 
 
- game_over:
-	
-	jal clear_board
-	jal draw_game_over
-	
-	select:
-    	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
-    	li t1, ASCII_2
-    	beq t0, t1, play
-    	   	
-    	li a0, 250
-    	li a7, 32
-    	ecall
-    	
-    	j select # If a key was not pressed go back to the loop
+
 draw_aguila:
 	addi sp, sp -4
 	sw ra, 0(sp)
 	
-	lw a2, color_rosa
+	lw a2, color_purple
 	li a0, 27
     	li a1, 26
     	jal draw_point
@@ -2127,16 +2239,19 @@ draw_tilesBrick1:
     	jal draw_point
     
     	#Coordenadas de los powerups
-    	lw a2, color_white
+    	lw a2, color_powerup_granada
     	li a0, 50
     	li a1, 8
-    	jal draw_box
+    	jal draw_point
     	
-    	lw a2, color_blue
+    	lw a2, color_powerup_helmet
     	li a0, 5
     	li a1, 10
-    	jal draw_box
-    
+    	jal draw_point
+    	
+    	lw a2, color_powerup_showel
+    	li a1, 24
+    	jal draw_point
 
     	# Fin de los puntos adicionales
 
@@ -3209,14 +3324,14 @@ draw_title_screen:
 	li a0, 2
 	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
 	addi a1, a1, 2
-	lw a2, color_green
+	lw a2, color_cyan
 	li a3, 61
 	jal draw_horizontal_line
 	
 	li a0, 2
 	li a1, TITLE_SCREEN_SECOND_LINE_ROW_Y
 	addi a1, a1, 1
-	lw a2, color_green
+	lw a2, color_cyan
 	li a3, 61
 	jal draw_horizontal_line
 	
@@ -3231,7 +3346,7 @@ draw_title_screen:
 	# The B
 	li a0, PONG_TEXT_X
 	li a1, PONG_TEXT_Y
-	lw a2, color_rosa
+	lw a2, color_white
 	li a3, PONG_TEXT_Y
 	addi a3, a3, PONG_TEXT_H
 	jal draw_vertical_line
@@ -3518,7 +3633,7 @@ draw_title_screen:
 	# The P
 	li a0, PRESS_TEXT_X
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -3526,14 +3641,12 @@ draw_title_screen:
 	addi a0, a0, 3
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, 1
-	lw a2, color_white
 	addi a3, a1, 1
 	jal draw_vertical_line
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 1
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -3541,7 +3654,6 @@ draw_title_screen:
 	addi a0, a0, 1
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
 	addi a3, a0, 2
 	jal draw_horizontal_line
 	
@@ -3549,14 +3661,12 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 5
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 7
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -3570,49 +3680,43 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 6
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	jal draw_point
 
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 6
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
 	jal draw_point
 			
 	#The E
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 9
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 10
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 10
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, 2
-	lw a2, color_white
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 10
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, 4
-	lw a2, color_white
 	jal draw_point
 	
 	# The first S
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 12
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -3626,27 +3730,24 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 13
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 13
 	li a1, PRESS_TEXT_Y
 	addi a1,  a1, 2
-	lw a2, color_white
 	jal draw_point
 
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 13
 	li a1, PRESS_TEXT_Y
 	addi a1,  a1, 4
-	lw a2, color_white
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 14
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 
@@ -3661,7 +3762,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 16
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -3675,27 +3776,24 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 17
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 17
 	li a1, PRESS_TEXT_Y
 	addi a1,  a1, 2
-	lw a2, color_white
 	jal draw_point
 
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 17
 	li a1, PRESS_TEXT_Y
 	addi a1,  a1, 4
-	lw a2, color_white
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 18
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 
@@ -3710,7 +3808,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 23
 	li a1, PRESS_TEXT_Y
-	lw a2, color_white
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 			
@@ -3718,14 +3816,12 @@ draw_title_screen:
 	addi a0, a0, 22
 	li a1, PRESS_TEXT_Y
 	addi a1,  a1, 1
-	lw a2, color_white
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 22
 	li a1, PRESS_TEXT_Y
 	addi a1, a1, PRESS_TEXT_H
-	lw a2, color_white
 	addi a3, a0, 2
 	jal draw_horizontal_line
 				
@@ -3733,7 +3829,7 @@ draw_title_screen:
 	#The k
 	li a0, NAME_TEXT_X
 	li a1, NAME_TEXT_Y
-	lw a2, color_yellow
+	lw a2, color_palorosa
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 		
@@ -3862,7 +3958,7 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 23
 	li a1, NAME_TEXT_Y
-	lw a2, color_green
+	lw a2, color_powerup_granada
 	addi a3, a1, NAME_TEXT_H
 	jal draw_vertical_line
 	
@@ -4008,7 +4104,7 @@ draw_title_screen:
 	li a0, NAME_TEXT_X
 	addi a0, a0, 39
 	li a1, NAME_TEXT_Y
-	lw a2, color_green
+	lw a2, color_powerup_granada
 	jal draw_point
 
 	li a0, NAME_TEXT_X
