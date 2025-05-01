@@ -151,6 +151,13 @@
 .eqv GAME_TEXT_Y, 16      # Misma Y que antes
 .eqv GAME_TEXT_H, 5
 
+
+#Tipos de los enemigos
+.eqv BASIC_ENEMY 0
+.eqv FAST_ENEMY 1
+.eqv POWER_ENEMY 2
+.eqv PUP_ENEMY 3
+
  # Begin of the data section
 .data
 	color_white:	.word 0x00ffffff
@@ -171,13 +178,14 @@
 	color_dark_blue:.word 0x0015127D
 	color_darkGreen:.word 0x00006400
 	
-	base_enemy_color: .word 0x006F3198
-	#Morado
-	color_enemy_1:  .word 0x00ADD8E6
-	#celeste
-	color_enemy_2:	.word 0x0022B14C
+	#Norado
+	base_enemy_color: .word 0x006F3198 #Basic
+	#Celeste
+	color_enemy_1:  .word 0x00ADD8E6 #Fast
+	#Verde
+	color_enemy_2:	.word 0x0022B14C #Power
 	#Naranja
-	color_enemy_3:	.word 0x00FF7E00
+	color_enemy_3:	.word 0x00FF7E00 #P-UP
 	
 	color_powerup_granada:	.word 0x00ADFF2F #verde limon
 	color_powerup_helmet:	.word 0x00C8A2C8 #lila
@@ -216,14 +224,14 @@
 	
 	contador_vidas: .word 3
 	
-	tank1_x: .word 38
-	tank1_y: .word 1
-	tank2_x: .word 40
-	tank2_y: .word 1
-	tank3_x: .word 42
-	tank3_y: .word 1
-	tank4_x: .word 44
-	tank4_y: .word 1
+	tank1_x: .word 5
+	tank1_y: .word 5
+	tank2_x: .word 20
+	tank2_y: .word 5
+	tank3_x: .word 35
+	tank3_y: .word 5
+	tank4_x: .word 50
+	tank4_y: .word 5
 	tank5_x: .word 46
 	tank5_y: .word 1
 	tank6_x: .word 48
@@ -264,6 +272,7 @@
 	timer_invulnerability: .word 0
 	
 .text
+
 
 new_game:
 	li a0, 3
@@ -409,6 +418,62 @@ nivel3:
 
 	j main_game_loop
 
+
+draw_enemy:
+	addi sp, sp -20
+	sw ra, 0(sp)
+	sw s0, 4(sp)
+	sw s1, 8(sp)
+	sw s2, 12(sp)
+	sw s3, 16(sp)
+
+	mv s0, a0
+	mv s1, a1
+	mv s2, a2
+	mv s3, a3
+	
+	mv a0, s0
+        	mv a1, s1
+ 
+        col_check:
+        	li t1,0
+        	li t2,1
+        	li t3,2
+        	li t4,3
+        	beq t2,t0, FAST
+        	beq t3,t0, POWER
+        	beq t4,t0, PUP
+        	
+        	lw a2, base_enemy_color
+        	j DRAWING
+        FAST:
+        	lw a2, color_enemy_1
+        	j DRAWING
+        POWER:
+        	lw a2, color_enemy_2
+        	j DRAWING
+        PUP:
+        	lw a2, color_enemy_3
+       	DRAWING:
+        	li t0, PADDLE_LENGTH
+        	add a3, a1, t0
+	        jal draw_vertical_line
+		# The return values of the new y-top position
+	    	mv a0, s0
+	    	mv a1, s1
+	    	mv a2, s3
+	    	
+	
+	    	lw ra, 0(sp)
+	    	lw s0, 4(sp)
+	    	lw s1, 8(sp)
+	    	lw s2, 12(sp)
+	    	lw s3, 16(sp)
+	    	addi sp, sp 20
+	    
+	    	jr ra		
+	
+	
 # Function: main_game_loop
 # This function is the main game loop of the game when playing
 #	The function does not have parameters, but due to speed internally uses the following conventions
@@ -433,7 +498,6 @@ main_game_loop:
 	#movimiento player
 		lw a0, player_x
 		lw a1, player_y
-		lw a2, color_red
 		mv a3, s0
 						
 		jal draw_paddle
@@ -446,6 +510,42 @@ main_game_loop:
 		lw a0, player_x
 		lw a1, player_y	
 	
+	
+	#prueba enemigo
+		lw a0, tank1_x
+		lw a1, tank1_y
+		li t0, BASIC_ENEMY
+		#lw t0, base_enemy_color
+		jal draw_enemy
+		mv a3, s0
+						
+
+		
+		lw a0, tank2_x
+		lw a1, tank2_y
+		li t0, FAST_ENEMY
+		#lw t0, color_enemy_1
+		jal draw_enemy
+		mv a3, s0
+
+		
+		lw a0, tank3_x
+		lw a1, tank3_y
+		li t0, POWER_ENEMY
+		#lw t0, color_enemy_2
+		jal draw_enemy
+		mv a3, s0
+						
+		
+		lw a0, tank4_x
+		lw a1, tank4_y
+		li t0, PUP_ENEMY
+		#lw t0, color_enemy_3
+		jal draw_enemy
+		mv a3, s0
+						
+
+		
 	.start_ai:
 		lw t0, player_mode
 		li t1, ONE_PLAYER_MODE
@@ -1046,6 +1146,9 @@ draw_paddle:
 	    	addi sp, sp 20
 	    
 	    	jr ra		
+	    	
+	
+
     	
 # Function: move_bullet
 # Paramenters:
