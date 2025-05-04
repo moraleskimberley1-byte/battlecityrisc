@@ -458,8 +458,8 @@ main_game_loop:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
 		jal barreras_laterales
 		
-		jal move_bullet
 		
+		jal move_bullet
 
 			
 		#lw t0, KEY_INPUT_ADDRESS #Ocupa demasiados ciclos de ejecucion
@@ -468,9 +468,7 @@ main_game_loop:
 		#lw a1, player_y
 		#lw a2, color_white
 		#beq t0, t1, crear_bala
-		
-		
-		
+	
 		
 	#movimiento player
 		lw a0, player_x
@@ -1208,29 +1206,54 @@ crear_bala:
 	.bullet_up:
 		addi a1, a1, -1
 		jal draw_point
+		
 		la t0, bullet_x
 		sw a0, 0(t0)
 		
 		la t0, bullet_y
 		sw a1, 0(t0)
-		jal move_bullet
+		#jal move_bullet
+		
 		j .no_create
 	.bullet_left:
 		addi a0, a0, -1
 		jal draw_point
+		
+		la t0, bullet_x
+		sw a0, 0(t0)
+		
+		la t0,bullet_y
+		sw a1, 0(t0)
+		#jal move_bullet
+		
 		j .no_create
 	.bullet_down:
 		addi a1, a1, 1
 		jal draw_point
-
+		
+		la t0, bullet_x
+		sw a0, 0(t0)
+		
+		la t0, bullet_y
+		sw a1, 0(t0)
+		#jal move_bullet
+		
 		j .no_create
 	.bullet_right:
 		addi a0, a0, 1
 		jal draw_point
+		
+		la t0, bullet_x
+		sw a0, 0(t0)
+		
+		la t0, bullet_y
+		sw a1, 0(t0)
+		#jal move_bullet
+		
 		j .no_create	
 
  	.no_create:
- 		jal move_bullet
+ 		
 		lw ra, 0(sp)
 		addi, sp, sp, 4
  		jr ra
@@ -1262,7 +1285,7 @@ crear_bala:
  	li t2, 1
  	beq t1, t2, .move_bulletLeft
  	li t2, 2
- 	beq t1, t2 .move_bulletDown
+ 	beq t1, t2, .move_bulletDown
  	li t2, 3
  	beq t1, t2, .move_bulletRight
  	
@@ -1271,26 +1294,82 @@ crear_bala:
  		mv a1,s7
  		addi a1, a1, -1
  		
+ 		la s6, bullet_x
+ 		sw a0, 0(s6)
+ 		la s7, bullet_y
+ 		sw a1, 0(s7)
+ 		
+ 		lw a2, color_white
+ 		jal draw_point
+ 		
+ 		#Comprobar límites de pantalla
+    		la      t0, bullet_y
+    		lw      t1, 0(t0)
+    		li      t2, 3
+    		beq     t1, t2, .colision #esta al limite de arriba  
+    		
+ 		j .no_move_bullet
+
+ 	.move_bulletLeft:
+ 		mv a0, s6
+ 		mv a1,s7
+		addi a0, a0, -1
+ 	
+ 		la s6, bullet_x
+ 		sw a0, 0(s6)
+ 		
+ 		la s7, bullet_y
+ 		sw a1, 0(s7)
+ 		
+ 		lw a2, color_white
+ 		jal draw_point
+ 		
+ 		# Comprobar límites de pantalla
+    		la      t1, bullet_x
+    		lw      t3, 0(t1)
+    		li      t2, 3
+    		beq     t3, t2, .colision #esta al limite de arriba  
+    		
+ 		j .no_move_bullet
+ 		
+ 	.move_bulletDown:
+ 		mv a0, s6
+ 		mv a1,s7
+ 		addi a1, a1, 1
+ 		
  		la s6, bullet_y
  		sw a1, 0(s6)
  		
  		lw a2, color_white
  		jal draw_point
  		
- 		# 6) Comprobar límites de pantalla
+ 		#Comprobar límites de pantalla
     		la      t0, bullet_y
     		lw      t1, 0(t0)
-    		li      t2, 3
+    		li      t2, 28
     		beq     t1, t2, .colision #esta al limite de arriba  
     		
-
  		j .no_move_bullet
  		
-
-
- 	.move_bulletLeft:
- 	.move_bulletDown:
  	.move_bulletRight:
+ 		mv a0, s6
+ 		mv a1,s7
+ 		addi a0, a0, 1
+ 		
+ 		la s6, bullet_x
+ 		sw a0, 0(s6)
+ 		
+ 		lw a2, color_white
+ 		jal draw_point
+ 		
+ 		# Comprobar límites de pantalla
+    		la      t0, bullet_x
+    		
+    		lw      t1, 0(t0)
+    		li      t2, 52
+    		beq     t1, t2, .colision #esta al limite de arriba  
+    		
+ 		j .no_move_bullet
  	
 	.colision:
 		
@@ -1305,6 +1384,7 @@ crear_bala:
 		mv a0, t1
 		lw a2, color_black
 		jal draw_point
+		
 		j .no_move_bullet
 		
  	.no_move_bullet:
