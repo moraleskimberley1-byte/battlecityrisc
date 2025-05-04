@@ -541,21 +541,14 @@ main_game_loop:
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
 		jal barreras_laterales
+		
+		jal move_bullet
 
 		
 		j tank_classes
 		
 		gen:
 
-			
-		#lw t0, KEY_INPUT_ADDRESS #Ocupa demasiados ciclos de ejecucion
-		#li t1, ASCII_T
-		#lw a0, player_x
-		#lw a1, player_y
-		#lw a2, color_white
-		#beq t0, t1, crear_bala
-	
-		
 	#movimiento player
 		lw a0, player_x
 		lw a1, player_y
@@ -570,41 +563,7 @@ main_game_loop:
 
 		lw a0, player_x
 		lw a1, player_y	
-		
-		
-		
-		
-		jal move_bullet
-
-	
-	.start_ai:
-		lw t0, player_mode
-		li t1, ONE_PLAYER_MODE
-		bne t0, t1, .end_ai
-		
-		lw  t0, computer_count
-		addi t0, t0, -1
-		sw t0, computer_count, t1
-		bgt t0 , zero, .end_ai # as long as computer cound is > 0, perform ai
-		lw t0, computer_speed
-		sw t0, computer_count, t1
-		addi t1, s5, 2 	# Calculate the middle of the paddle
-		blt t1, s7, .go_down
-		li s1, MOV_UP
-		j .end_ai
-		
-	.go_down:
-		li s1, MOV_DOWN
-		
-	.end_ai:
-		#li a0, PLAYER_2_PADDLE_X_POS
-		#mv a1, s5
-		#lw a2, color_red
-		#mv a3, s1
-		#jal draw_paddle
-		#mv s5, a0
-		#mv s1, a1
-
+			
 	
 # Wait and read inputs
 	.begin_standby:
@@ -628,11 +587,16 @@ main_game_loop:
 		jal set_bullet_direction
 
 		sw zero, KEY_STATUS_ADDRESS, t1 # Clean the state that a key has been pressed
-		#j .standby
+
 		
 	 	
 	.end_standby:
 		j .draw_objects
+		
+		
+		
+		
+		
 # Function: adjust_dir
 # Parameters:
 #	None.
@@ -1314,7 +1278,7 @@ crear_bala:
  		jr ra
  		
  #funcion MOVER BALA
- move_bullet:
+move_bullet:
  	addi sp, sp, -4
  	sw ra, 0(sp)
  	
@@ -1345,23 +1309,29 @@ crear_bala:
  	beq t1, t2, .move_bulletRight
  	
  	.move_bulletUp:
- 		mv a0, s6
- 		mv a1,s7
+ 	
+ 	
+  		jal check_bullet_collision
+  		
+  		lw t0, bullet_active
+  		beqz t0, .no_move_bullet
+  		
  		addi a1, a1, -1
- 		
- 		la s6, bullet_x
- 		sw a0, 0(s6)
- 		la s7, bullet_y
- 		sw a1, 0(s7)
+
+		lw a0, bullet_x
+
+ 		la t0, bullet_y
+ 		sw a1, 0(t0)
  		
  		lw a2, color_white
  		jal draw_point
  		
+ 	
  		#Comprobar límites de pantalla
     		la      t0, bullet_y
     		lw      t1, 0(t0)
     		li      t2, 3
-    		beq     t1, t2, .colision #esta al limite de arriba  
+    		beq     t1, t2, .colisionLimite #esta al limite de arriba  
     		
  		j .no_move_bullet
 
@@ -1378,12 +1348,12 @@ crear_bala:
  		
  		lw a2, color_white
  		jal draw_point
- 		
+ 		jal check_bullet_collision
  		# Comprobar límites de pantalla
     		la      t1, bullet_x
     		lw      t3, 0(t1)
     		li      t2, 3
-    		beq     t3, t2, .colision #esta al limite de arriba  
+    		beq     t3, t2, .colisionLimite #esta al limite de arriba  
     		
  		j .no_move_bullet
  		
@@ -1397,12 +1367,12 @@ crear_bala:
  		
  		lw a2, color_white
  		jal draw_point
- 		
+ 		jal check_bullet_collision
  		#Comprobar límites de pantalla
     		la      t0, bullet_y
     		lw      t1, 0(t0)
     		li      t2, 28
-    		beq     t1, t2, .colision #esta al limite de arriba  
+    		beq     t1, t2, .colisionLimite #esta al limite de arriba  
     		
  		j .no_move_bullet
  		
@@ -1417,16 +1387,18 @@ crear_bala:
  		lw a2, color_white
  		jal draw_point
  		
+ 		jal check_bullet_collision
+ 		
  		# Comprobar límites de pantalla
     		la      t0, bullet_x
     		
     		lw      t1, 0(t0)
     		li      t2, 52
-    		beq     t1, t2, .colision #esta al limite de arriba  
+    		beq     t1, t2, .colisionLimite #esta al limite de arriba  
     		
  		j .no_move_bullet
  	
-	.colision:
+	.colisionLimite:
 		
 		#si colisiono desactivar
 		la t0, bullet_active
@@ -1442,12 +1414,84 @@ crear_bala:
 		
 		j .no_move_bullet
 		
+	
  	.no_move_bullet:
 		lw ra, 0(sp)
 		addi, sp, sp, 4
  		jr ra
 
+check_bullet_collision:
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+	
+	lw t5, bullet_x
 
+	lw t6, bullet_y     
+	
+    	#carga de colores del ladrillo
+    	lw t2, color_brown
+    	lw, t1, color_gray
+    	lw, t0, color_green
+    	
+    	lw t3, bullet_direction
+    	li t4, 0
+    	
+    	beq t3, t4, .bullet_up_collision
+    	li t4, 1
+    	
+    	beq t3, t4, .bullet_left_collision
+    	li t4, 2
+    	
+    	beq t3, t4, .bullet_down_collision
+    	li t4, 3
+    	
+    	beq t3, t4, .bullet_right_collision
+    	j .exit_check
+    	
+    	.bullet_up_collision:
+    	    	
+    		slli t5, t5, 2   #Posicion en x es constante
+    		addi t6, t6, -1  #Vemos lo que esta encima de la bala
+    		
+    		slli t6, t6, 8 # y x 256
+    		add t6, t5, t6 #4x + 256y
+    		
+    		add t6, gp, t6 #gp + offset 
+    		lw t3, 0(t6) #cargo el color encima de la bala
+    		
+    		beq t3, t2, .up_bullet_routine
+    		j .exit_check
+    		
+    		.up_bullet_routine:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, -1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
+			j .exit_check
+    			
+    	
+    	.bullet_left_collision:
+    	
+    	.bullet_down_collision:
+    	
+    	.bullet_right_collision:
+    		
+	
+	.exit_check:
+		lw ra, 0(sp)
+		addi sp, sp, 4
+	    	jr ra
 	
 p1_loses_round:
 	# Incremente player 2's score
