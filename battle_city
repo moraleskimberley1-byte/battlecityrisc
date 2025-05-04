@@ -68,9 +68,8 @@
 .eqv MOV_RIGHT 4
 .eqv MOV_LEFT 3
 .eqv MOV_STAY 0
-.eqv draw_tank 6
 .eqv DRAW_BULLET 5
-
+.eqv draw_tank 6
 
 .eqv INITIAL_PADDLE_POSITION 13
 
@@ -131,8 +130,8 @@
 .eqv ASCII_S 115 #s
 .eqv ASCII_A 97  #a
 .eqv ASCII_D 100 #d
-.eqv ASCII_T 116 #para tirar la bomba
-
+.eqv ASCII_T 116 #para bala
+.eqv NO_INPUT -1
 # The coordinmates of the end game screen
 
 .eqv P_CHAR_WIN_X 26
@@ -162,6 +161,7 @@
 .data
 	color_white:	.word 0x00ffffff
 	color_black:	.word 0x00000000
+	color_barreras:	.word 0x00fffff0
 	color_red:	.word 0x00ff0000
 	color_cyan: 	.word 0x0000FFFF
 	color_green:	.word 0x0017df25
@@ -196,19 +196,20 @@
 	
 	player_mode:	.word 0
 	
-	player_x:	.word 22   #
+	player_x:	.word 22   
 	player_y:	.word 25 
 		
-	    # Configuración de balas 
-    	last_direction:   .word 3         # 3 = derecha (por defecto
-    	bullet_size:      .word 1          # Tamaño en celdas
-    
+	# Configuración de balas 
+    	last_direction:   .word 0   # 0->up  1->left  2->down  3->right
+    	bullet_size:      .word 1   # Tamaño en celdas
+    	
     	# Estado de la única bala permitida
     	bullet_active:	.word 0          # 0 = inactiva, 1 = activa
-    	bullet_pos_x:	.word 0
-	bullet_pos_y:	.word 0
-    	bullet_direction:.word 3          # Dirección actual
+    	bullet_x:	.word 0
+	bullet_y:	.word 0
+    	bullet_direction:.word 0        # Dirección actual
     	bullet_velocidad:.word 1          # Velocidad (1=lento, 2=rápido)
+
     	
 	ball_x_dir:	.word BALL_RIGHT_DIR	    # The ball starts going right
 	ball_y_speed:	.word -1	# The wait steps before moving in the y axis
@@ -347,6 +348,8 @@ new_round:
 	
 	sw zero, bullet_active, t1
 	
+	
+	
 	li s0, MOV_STAY
 	li s1, MOV_STAY
 	lw s2, ball_x_dir
@@ -366,7 +369,6 @@ new_round:
 	jal draw_life
 	jal draw_aguila
 	
-	jal adjust_dir
 	
 	lw a0, player_x
 	lw a1, player_y
@@ -375,7 +377,6 @@ new_round:
 	
 	jal draw_paddle
 	
-	jal move_bullet2
 	
 	jal draw_enemy
 	
@@ -451,11 +452,24 @@ nivel3:
 # Return:
 # 	void.
 main_game_loop:
-	 
+	 	
 		
 	.draw_objects:
 	#DIBUJAR LOS ELEMENTOS DEL MAPA
 		jal barreras_laterales
+		
+		jal move_bullet
+		
+
+			
+		#lw t0, KEY_INPUT_ADDRESS #Ocupa demasiados ciclos de ejecucion
+		#li t1, ASCII_T
+		#lw a0, player_x
+		#lw a1, player_y
+		#lw a2, color_white
+		#beq t0, t1, crear_bala
+		
+		
 		
 		
 	#movimiento player
@@ -469,12 +483,11 @@ main_game_loop:
 		sw a1, player_y, t0
 		
 		li s0, MOV_STAY
-		#li s1, MOV_STAY
-		
+
 		lw a0, player_x
 		lw a1, player_y	
+			
 		
-		call move_bullet2
 		
 		#prueba enemigo
 		lw a0, tank1_x
@@ -492,6 +505,7 @@ main_game_loop:
 		#lw t0, color_enemy_1
 		jal draw_enemy
 		mv a3, s0
+		
 
 		
 		lw a0, tank3_x
@@ -558,6 +572,8 @@ main_game_loop:
 		blez t1, .standby
 		
 		jal adjust_dir
+		jal set_bullet_direction
+
 		sw zero, KEY_STATUS_ADDRESS, t1 # Clean the state that a key has been pressed
 		#j .standby
 		
@@ -570,6 +586,10 @@ main_game_loop:
 # Return:
 #	void.
 adjust_dir:
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+	
 	lw t0, KEY_INPUT_ADDRESS
 	
 	.adjust_dir_left_up:
@@ -598,15 +618,20 @@ adjust_dir:
 	.shoot_bullet:
 		li t1, ASCII_T
 		bne t0, t1, .adjust_dir_none
-		li s0, DRAW_BULLET
+		lw a0, player_x
+		lw a1, player_y
+		lw a2, color_white
+		jal crear_bala
 		j .adjust_dir_done
 		
 	.adjust_dir_none:
 		# This section is kept as a case point if the player didn't press a valid option
 	
 	.adjust_dir_done:
+		lw ra, 0(sp)
+		addi sp, sp, 4
 		jr ra
-		
+
 		
 # Function: check_color_collision
 # This function checks if the player will collide with a blocking object
@@ -815,7 +840,7 @@ powerup_helmet:
  	addi sp, sp, 4
 	jr ra
     	
-# Function: draw_paddle
+# Function: 
 # Parameters:
 #	a0: paddle x position
 #	a1: paddle top y position
@@ -854,9 +879,7 @@ draw_paddle:
     	li t0, MOV_LEFT
     	beq t0, s3, .left
     	
-    	li t0, DRAW_BULLET
-    	beq t0, s3, .bullet
-    
+    	    	
 	#The default case is the up movement
 	
 	.up: 
@@ -869,6 +892,7 @@ draw_paddle:
         	li t0, 4 #posicion maxima hacia arriba donde puede llegar
         	beq s1, t0, .no_mov
         	addi s1, s1, -1
+        	
         	j .move
 			
 	.down:
@@ -881,6 +905,7 @@ draw_paddle:
 	        li t0, 27 #posicion maxima haacia abajo donde puede llegar
 	        beq s1, t0, .no_mov
 	        addi s1, s1, 1
+        	
 	        j .move
 
 	.left: 
@@ -893,6 +918,7 @@ draw_paddle:
 	        li t0, 4 #posicion maxima hacia la izquierda donde puede llegar
 	        beq a0, t0, .no_mov
 	        addi s0, s0, -1
+	       
 	        j .move
 	            
 	.right:
@@ -905,14 +931,10 @@ draw_paddle:
 	        li t0, 51 #posicion maxima hacia la derecha donde puede llegar
 	        beq s0, t0, .no_mov
 	        addi s0, s0, 1
+	          	
 	        j .move
-        
-    	.bullet:
-    		#crea la bala 
-		jal draw_bala
-		
-		j .move
-		
+
+   
 	.no_mov:
 		#set the return value to MOV_STAY
 		li s3, MOV_STAY
@@ -931,9 +953,6 @@ draw_paddle:
 	    
 	    		li t0, MOV_LEFT
 	    		beq t0, s3, .left
-	    		
-	    		li t0, DRAW_BULLET
-    	    		beq t0, s3, .bullet
     	    
 	    		j .move	
 	    		
@@ -950,9 +969,7 @@ draw_paddle:
 					    
 			li t0, MOV_LEFT
 			beq t0, s3, .left
-			
-			li t0, DRAW_BULLET
-    	    		beq t0, s3, .bullet	    
+			    
 			j .move
 					
 		
@@ -968,9 +985,7 @@ draw_paddle:
 				    
 			li t0, MOV_RIGHT
 			beq t0, s3, .right
-				
-			li t0, DRAW_BULLET
-    	    		beq t0, s3, .bullet	        
+				        
 			j .move
 	    
 	
@@ -986,9 +1001,6 @@ draw_paddle:
 				    
 			li t0, MOV_LEFT
 			beq t0, s3, .left
-			
-			li t0, DRAW_BULLET
-    	    		beq t0, s3, .bullet
 			
 			j .move
 	        
@@ -1049,6 +1061,7 @@ draw_paddle:
 	    	mv a0, s0
 	    	mv a1, s1
 	    	mv a2, s3
+    	.do_nothing:
 	
 	    	lw ra, 0(sp)
 	    	lw s0, 4(sp)
@@ -1058,7 +1071,8 @@ draw_paddle:
 	    	addi sp, sp 20
 	    
 	    	jr ra	
-	    		
+
+	    			    		
  #funcion Para dibujar enemigos  	
 draw_enemy:
 	addi sp, sp -20
@@ -1113,239 +1127,192 @@ draw_enemy:
 	    	addi sp, sp 20
 	    
 	    	jr ra	
+	    	
+	    	
+set_bullet_direction:
+	
+	lw t2, bullet_active
+	li t1, 1
+    	beq t2, t1, .dont_set_dir
 
-# Function: move_bullet
-move_bullet:
+    	lw t3, KEY_INPUT_ADDRESS
+    	li t1, ASCII_W
+    	beq t1, t3, .set_bullet_up
+
+    	li t1, ASCII_A
+    	beq t1, t3, .set_bullet_left
+
+    	li t1, ASCII_S
+    	beq t1, t3, .set_bullet_down
+
+    	li t1, ASCII_D
+    	beq t1, t3, .set_bullet_right
+    	j .dont_set_dir
+
+	.set_bullet_up:
+	    	li t1, 0
+	    	la t4, bullet_direction
+	    	sw t1, 0(t4)
+	    	jr ra
+	
+	.set_bullet_left:
+	    	li t1, 1
+	    	la t4, bullet_direction
+	    	sw t1, 0(t4)
+	    	jr ra
+	
+	.set_bullet_down:
+	    	li t1, 2
+	    	la t4, bullet_direction
+	    	sw t1, 0(t4)
+	    	jr ra
+	
+	.set_bullet_right:
+	    	li t1, 3
+	    	la t4, bullet_direction
+	    	sw t1, 0(t4)
+	    	jr ra
+	
+	.dont_set_dir:
+	    	jr ra
+	
+
+
+
+# a0: player_X
+# a1: player_y
+#a2, color_white
+#a3, bullet_x
+#bullet_y
+
+crear_bala:
 	addi sp, sp, -4
-	sw ra, 0(sp)
-	sw     s2,  4(sp)
-    	sw     s3,  0(sp)
-    
-	#verificar que la bala esté activa?
-	la t0, bullet_active
-	lw t1, 0(t0)
-	beqz t1, ub_end
+	sw ra,0(sp)
 	
 	
-	#leer la direccion de la bala
-	la t0, bullet_pos_x
-	lw s6, 0(t0)
-	la     t0, bullet_pos_y
-    	lw     s7, 0(t0)
+	lw t2, bullet_active
+	bnez t2, .no_create	
+	la t2, bullet_active
+	li t1, 1
+	sw t1, 0(t2)
 	
-	# 2) Borro el punto anterior (pinto de negro)
-    mv     a0, s6
-    mv     a1, s7
-    lw     a2, color_black
-    jal    draw_point
-    
-	#desplazar segun la direccion
-	li t3, MOV_UP
-	beq t2, t3, .movBullet_up
-	li t3, MOV_DOWN
-	beq t2, t3, .movBullet_down
-	li t3, MOV_LEFT
-	beq t2, t3, .movBullet_left
-	li t3, MOV_RIGHT
-	beq t2, t3, .movBullet_right
-	J ub_draw #si la direccion no coincide, solo dibujar
+	lw t2, bullet_direction
+	beqz t2, .bullet_up
+	li t1, 1
+	beq t2, t1 .bullet_left
+	li t1, 2
+	beq t2, t1, .bullet_down
+	li t1, 3
+	beq t2, t1, .bullet_right
 	
-	.movBullet_up:
-		la t0, bullet_pos_y
-		lw t1, 0(t0)
-		addi    t1, t1, -1      # y++
-    		sw      t1, 0(t0)
-    		j       ub_draw
-    	.movBullet_down:
-    		la      t0, bullet_pos_y
+	.bullet_up:
+		addi a1, a1, -1
+		jal draw_point
+		la t0, bullet_x
+		sw a0, 0(t0)
+		
+		la t0, bullet_y
+		sw a1, 0(t0)
+		jal move_bullet
+		j .no_create
+	.bullet_left:
+		addi a0, a0, -1
+		jal draw_point
+		j .no_create
+	.bullet_down:
+		addi a1, a1, 1
+		jal draw_point
+
+		j .no_create
+	.bullet_right:
+		addi a0, a0, 1
+		jal draw_point
+		j .no_create	
+
+ 	.no_create:
+ 		jal move_bullet
+		lw ra, 0(sp)
+		addi, sp, sp, 4
+ 		jr ra
+ 		
+ #funcion MOVER BALA
+ move_bullet:
+ 	addi sp, sp, -4
+ 	sw ra, 0(sp)
+ 	
+ 	#hay bala en pantalla?
+ 	lw t0, bullet_active
+ 	beqz t0, .no_move_bullet	
+ 	#copio las direcciones de la bala dibujada
+ 	lw s6, bullet_x
+ 	mv a0, s6
+ 	
+ 	lw s7, bullet_y
+ 	mv a1, s7
+ 	#dibujo un punto negro
+ 	lw a2, color_black
+ 	jal draw_point
+ 	
+ 	#cargo la direccion que tiene la bala
+ 	lw t1, bullet_direction
+ 	
+ 	
+ 	#compruebo que caso necesito
+ 	beqz t1, .move_bulletUp
+ 	li t2, 1
+ 	beq t1, t2, .move_bulletLeft
+ 	li t2, 2
+ 	beq t1, t2 .move_bulletDown
+ 	li t2, 3
+ 	beq t1, t2, .move_bulletRight
+ 	
+ 	.move_bulletUp:
+ 		mv a0, s6
+ 		mv a1,s7
+ 		addi a1, a1, -1
+ 		
+ 		la s6, bullet_y
+ 		sw a1, 0(s6)
+ 		
+ 		lw a2, color_white
+ 		jal draw_point
+ 		
+ 		# 6) Comprobar límites de pantalla
+    		la      t0, bullet_y
     		lw      t1, 0(t0)
-    		addi    t1, t1, 1      # y++
-    		sw      t1, 0(t0)
-    		j       ub_draw
+    		li      t2, 3
+    		beq     t1, t2, .colision #esta al limite de arriba  
+    		
 
-	.movBullet_left:
-	    	la      t0, bullet_pos_x
-	    	lw      t1, 0(t0)
-	    	addi    t1, t1, -1     # x--
-	    	sw      t1, 0(t0)
-	    	j       ub_draw
-	
-	.movBullet_right:
-	    	la      t0, bullet_pos_x
-	    	lw      t1, 0(t0)
-	    	addi    t1, t1, 1      # x++
-	    	sw      t1, 0(t0)
-	    	j       ub_draw
+ 		j .no_move_bullet
+ 		
 
-	ub_draw:
-    		jal     draw_bala       # tu rutina para pintar la bala
-    	# 5) Comprobar colisión (debe devolver a0=1 si choca)
-    		#call    check_bullet_collision
-    		#bnez    a0, ub_collided
 
-    	# 6) Comprobar límites de pantalla
-    	la      t0, bullet_pos_x
-    	lw      t1, 0(t0)
-    	li      t2, 0
-    	blt     t1, t2, ub_collided   # x<0
-    	li      t2, SCREEN_WIDTH
-    	bge     t1, t2, ub_collided   # x>=ancho
+ 	.move_bulletLeft:
+ 	.move_bulletDown:
+ 	.move_bulletRight:
+ 	
+	.colision:
+		
+		#si colisiono desactivar
+		la t0, bullet_active
+		sw zero, 0(t0)
+		
+		lw t0, bullet_y
+		lw t1, bullet_x
+		
+		mv a1, t0
+		mv a0, t1
+		lw a2, color_black
+		jal draw_point
+		j .no_move_bullet
+		
+ 	.no_move_bullet:
+		lw ra, 0(sp)
+		addi, sp, sp, 4
+ 		jr ra
 
-    	la      t0, bullet_pos_y
-   	lw      t1, 0(t0)
-    	blt     t1, t2, ub_continue   # reutiliza t2? si prefieres, recarga límites
-    	# Ajusta límites de Y con SCREEN_HEIGHT...
-    	li      t2, SCREEN_HEIGHT
-    	bge     t1, t2, ub_collided
 
-ub_continue:
-    # no hay colisión ni fuera de pantalla → seguir con bala
-    j       ub_end
-
-    # 7) Si colisionó o salió de pantalla, desactivar bala
-ub_collided:
-    la      t0, bullet_active
-    sw      x0, 0(t0)        # bullet_active = 0
-
-ub_end:
-    # Restaurar ra y volver
-    lw      ra, 0(sp)
-    addi    sp, sp, 4
-    jr      ra
-
-move_bullet2:
-    # ————— Convención de llamada —————
-    addi   sp, sp, -12
-    sw     ra,  8(sp)
-    sw     s2,  4(sp)
-    sw     s3,  0(sp)
-
-    # 0) ¿Hay bala activa? Si no, salimos
-    la     t0, bullet_active
-    lw     t1, 0(t0)
-    beqz   t1, mb_done
-
-    # 1) Cargo posición actual en s6,s7
-    la     t0, bullet_pos_x
-    lw     s6, 0(t0)
-    la     t0, bullet_pos_y
-    lw     s7, 0(t0)
-
-    # 2) Borro el punto anterior (pinto de negro)
-    mv     a0, s6
-    mv     a1, s7
-    lw     a2, color_black
-    jal    draw_point
-
-    # 3) Calculo la velocidad (s2,s3) según bullet_direction
-    la     t0, bullet_direction
-    lw     t1, 0(t0)
-    li     t2, MOV_UP
-    beq    t1, t2, .dir_up
-    li     t2, MOV_DOWN
-    beq    t1, t2, .dir_down
-    li     t2, MOV_LEFT
-    beq    t1, t2, .dir_left
-    li     t2, MOV_RIGHT
-    beq    t1, t2, .dir_right
-    # defecto: arriba
-.dir_up:
-    li     s2, 0
-    li     s3, -1
-    j      .do_move
-.dir_down:
-    li     s2, 0
-    li     s3,  1
-    j      .do_move
-.dir_left:
-    li     s2, -1
-    li     s3,  0
-    j      .do_move
-.dir_right:
-    li     s2,  1
-    li     s3,  0
-    # no saltar, seguimos a .do_move
-
-.do_move:
-    # 4) Actualizo posición
-    add    s6, s6, s2
-    add    s7, s7, s3
-
-    # 5) Guardo de vuelta en memoria
-    la     t0, bullet_pos_x
-    sw     s6, 0(t0)
-    la     t0, bullet_pos_y
-    sw     s7, 0(t0)
-
-    # 6) Pinto la bala en su nueva ubicación
-    mv     a0, s6
-    mv     a1, s7
-    lw     a2, color_white
-    jal    draw_point
-
-    # 7) Chequeo colisión o salir de pantalla
-    # (aquí podrías llamar a check_bullet_collision si la tienes)
-    blt    s6, zero, .disable
-    li     t2, SCREEN_WIDTH
-    bge    s6, t2, .disable
-    blt    s7, zero, .disable
-    li     t2, SCREEN_HEIGHT
-    bge    s7, t2, .disable
-    j      mb_done
-
-.disable:
-    # Desactivo la bala para poder disparar de nuevo
-    la     t0, bullet_active
-    sw     zero, 0(t0)
-
-mb_done:
-    # ————— Restaurar registros y volver —————
-    lw     s3, 0(sp)
-    lw     s2, 4(sp)
-    lw     ra, 8(sp)
-    addi   sp, sp, 12
-    jr     ra
-
-draw_bala:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-    
-    	# Verificar si ya hay una bala activa
-	la t1, bullet_active    # Cargar dirección de bullet_active
-    	lw t0, 0(t1)            # Cargar valor
-    	bnez t0, termine     # Si ya hay bala activa, salir
-    	
-    	#activa la bala
-    	li t0, 1
-    	sw t0, 0(t1)
-    
-    	# Establecer la posición de la bala
-    	la t1, bullet_pos_x
-    	lw t0, player_x
-    	sw t0, 0(t1)            # bullet_x = player_x
-    
-    	la t1, bullet_pos_y
-    	lw t0, player_y
-    	sw t0, 0(t1)            # bullet_y = player_y
-    
-    	la t1, bullet_direction
-    	lw t0, last_direction
-    	sw t0, 0(t1)            # bullet_direction = last_direction
-    	
-    	#dibuja la bala
-    	#mv a0, t0 #a0=x (ultimo valor cargado en t0)
-    	la t1, bullet_pos_x
-    	lw a0, 0(t1) #a1=x
-    	la t1, bullet_pos_y
-    	lw a1, 0(t1) #a1=y
-    	lw      a2, color_white     # o el color que uses
-    	jal     draw_point
-    	
-
-termine:
-    lw ra, 0(sp)
-    addi sp, sp, 4
-    jr ra
 	
 p1_loses_round:
 	# Incremente player 2's score
@@ -2018,7 +1985,7 @@ barreras_laterales:
 #-------------------Barreras laterales-------------------		
 	li a0, 0     #posicion en x
 	li a1, 4    #donde termina la barra en y
-	lw a2, color_white #color del pixel
+	lw a2, color_barreras #color del pixel
 	li a3, 27   #donde empieza a dibuar la barra en y
 	jal draw_vertical_line
 	
