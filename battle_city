@@ -45,10 +45,6 @@
 .eqv DRAW_BULLET 5
 .eqv draw_tank 6
 
-.eqv INITIAL_PADDLE_POSITION 13
-
-.eqv INITIAL_BALL_X_POS 32
-.eqv INITIAL_BALL_Y_POS 0
 
 .eqv SCORE_FIRST_ROW_POINTS 5
 .eqv SCORE_SECOND_ROW_POINTS 6
@@ -172,31 +168,25 @@
 	
 	player_x:	.word 22   
 	player_y:	.word 25 
-		
-	# Configuración de balas 
-    	last_direction:   .word 0   # 0->up  1->left  2->down  3->right
-    	bullet_size:      .word 1   # Tamaño en celdas
-    	
+
+
     	# Estado de la única bala permitida
     	bullet_active:	.word 0          # 0 = inactiva, 1 = activa
     	bullet_x:	.word 0
 	bullet_y:	.word 0
     	bullet_direction:.word 0        # Dirección actual
-    	bullet_velocidad:.word 1          # Velocidad (1=lento, 2=rápido)
-
     	
-	ball_x_dir:	.word BALL_RIGHT_DIR	    # The ball starts going right
-	ball_y_speed:	.word -1	# The wait steps before moving in the y axis
-	ball_y_dir:	.word -1	# The ball starts going down
+	
 	p1_score:	.word 0
 	p2_score: 	.word 0
 	computer_count:	.word 0
 	computer_speed:	.word 0		#Used after first collision
 	level:		.word 6		
 	
-	banco_dir: .word 0
-
-	
+	#powerUP
+	powerUp_granada: .word 0 #0 --> inactivo, 1 --> activo
+	powerUp_casco:   .word 0 #0 --> inactivo, 1 --> activo
+	powerUp_pala:	 .word 0 #0 --> inactivo, 1 --> activo
 	
 	bomb_erase: .word 0
 	
@@ -313,25 +303,11 @@ new_round:
 	#Initialize of the required register state for  the new round
 	sw zero, timer_invulnerability, t2
 	
-	li t0, 1
-	sw t0, ball_y_speed, t1
-	li t0, -1
-	sw t0, ball_y_dir, t1
-	sw zero, computer_speed, t1
-	sw zero, computer_count, t1
 	
 	sw zero, bullet_active, t1
 	
-	
-	
 	li s0, MOV_STAY
 	li s1, MOV_STAY
-	lw s2, ball_x_dir
-	lw s3, ball_y_speed
-	li s4, INITIAL_PADDLE_POSITION
-	li s5, INITIAL_PADDLE_POSITION
-	li s6, INITIAL_BALL_X_POS
-	li s7, INITIAL_BALL_Y_POS
 	
 	jal clear_board
 	jal draw_level_screen
@@ -354,7 +330,6 @@ new_round:
 	
 	
 	jal draw_enemy
-	
 	
 	
 	li a0, 1000
@@ -395,7 +370,7 @@ nivel3:
 	#jal draw_level3_screen
 	jal draw_tilesBrick3
 	jal draw_tilesMetal3
-	jal draw_tilesBosque3
+	jal draw_tilesBosque2
 	jal draw_aguila
 	jal barreras_laterales
 	jal draw_life
@@ -653,6 +628,7 @@ check_color_collision:
     	#colores bloqueantes
     	lw t2, color_brown
     	lw t1, color_gray
+	lw t0, color_green
 	
 	#CASOOOOOOOOOS ESPECIALEEEEEEEEEES -_-
 	
@@ -751,13 +727,15 @@ check_color_collision:
 
 	beq t2, t3, .right_blocked #si derecha==cafe, boquee el movimiento a la derecha
     	beq t3, t1, .right_blocked # o si es gris
-    
+    	beq t3, t0, .bosque
+    	
     	#----------------Chequea el bloque x-1 (izquierda)--------------------
     	addi t6, t6, -8         
     	lw t3, 0(t6)   
     	
     	beq t3, t2, .left_blocked #si izquierda==cafe, boquee el movimiento a la derecha
     	beq t3, t1, .left_blocked #o si es gris
+    	beq t3, t0, .bosque
     	
 	#----------------Chequea el bloque y-1(arriba)--------------------
     	addi t6, t6, -252         
@@ -765,6 +743,7 @@ check_color_collision:
     	
     	beq t2, t3, .up_blocked #si arriba==cafe, boquee el movimiento a la derecha
     	beq t1, t3, .up_blocked #o si es gris
+    	beq t3, t0, .bosque
     	
     	#----------------Chequea el bloque y+1(abajo)--------------------
     	addi t6, t6, 512         
@@ -772,48 +751,98 @@ check_color_collision:
     	
     	beq t2, t3, .down_blocked #si abajo==cafe, boquee el movimiento a la derecha
  	beq t3, t1, .down_blocked # o si es gris
-
-    	jr ra
+	beq t3, t0, .bosque
+	
+	.end_revision:
+    		jr ra
 
 check_color_powerUp:
-	slli t4, s0, 2 	#pos x la multiplico por 4          
-    	slli t5, s1, 8 	#pos y la multiplico por 256         
-    	add t6, t4, t5 	#Suma para obtener posicion gp (direccion fisica del jugador)
-    	
-    	#carga de colores del powerUp
+
+	addi sp, sp, -4
+	sw ra, 0(sp)
+	
+	#cargo posicion del jugador
+	lw t5, player_x
+	lw t6, player_y
+	
+	
+	#carga de colores del powerUp
     	lw t2, color_powerup_granada
     	lw, t1, color_powerup_helmet
     	lw, t0, color_powerup_showel
+    	
+	slli t5, t5, 2 	#pos x la multiplico por 4          
+    	slli t6, t6, 8 	#pos y la multiplico por 256         
+    	add t6, t5, t6 	#Suma para obtener posicion gp (direccion fisica del jugador)
+    	
     	
 	#----------------Chequea el bloque x+1 (derecha)--------------------
     	addi t6,t6,4 	#A la suma, se le suma 4 para comparar con la derecha
     	add t6, gp, t6 	#Me coloco en la posicion de gp en x+1
     	lw t3, 0(t6)       # Carga el valor de color desde la direccin calculada en t3
 
-	beq t3, t2, .borrelo
-	j powerup_helmet
-	
-	.borrelo:
+	beq t3, t1, .activar_casco
+	beq t3, t2, .activar_granada
+	beq t3, t0, .activar_pala
+	j .powerUp_end
     
     	#----------------Chequea el bloque x-1 (izquierda)--------------------
     	addi t6, t6, -8         
     	lw t3, 0(t6)   
     	
-    	
-    	
+    	beq t3, t1, .activar_casco
+	beq t3, t2, .activar_granada
+	beq t3, t0, .activar_pala
+    	j .powerUp_end
+    
 	#----------------Chequea el bloque y-1(arriba)--------------------
     	addi t6, t6, -252         
     	lw t3, 0(t6)  
     	
-    	
+    	beq t3, t1, .activar_casco#lila
+	beq t3, t2, .activar_granada#verde limon
+	beq t3, t0, .activar_pala#beige
+	j .powerUp_end
+    
     	
     	#----------------Chequea el bloque y+1(abajo)--------------------
     	addi t6, t6, 512         
     	lw t3, 0(t6)   
     	
+    	beq t3, t1, .activar_casco
+	beq t3, t2, .activar_granada
+	beq t3, t0, .activar_pala
+	j .powerUp_end
+    
+    	
+    	.activar_casco:
+		#le pasa encima al power up y lo activa
+		la t0, powerUp_casco
+		li t1, 1
+		sw t1, 0(t0)
+		jal powerup_helmet
+		
+		j .powerUp_end
+	.activar_pala:
+		#le pasa encima al power up y lo activa
+		li t1, 1
+		la t0, powerUp_pala
+		sw t1, 0(t0)
+		
+		j .powerUp_end
+	.activar_granada: 
+		#le pasa encima al power up y lo activa
+		li t1, 1
+		la t0, powerUp_granada
+		
+		sw t1, 0(t0)
+		
+		j .powerUp_end
+    	.powerUp_end:
+		lw ra, 0(sp)
+		addi sp, sp 4
 
-
-    	jr ra
+    		jr ra
     	
 powerup_helmet:
 	addi sp, sp, -4
@@ -854,7 +883,7 @@ draw_paddle:
 	mv s3, a3
 	
 	jal check_color_collision
-
+	jal check_color_powerUp
 	li t0, MOV_STAY 
     	beq t0, s3, .no_mov 
 
@@ -1040,7 +1069,24 @@ draw_paddle:
 			
 			li t0, MOV_LEFT
 			beq t0, s3, .left
+			j .move
+		.bosque:
+			jal draw_tilesBosque2
 			
+			li t0, MOV_STAY 
+	    		beq t0, s3, .no_mov 
+	    
+	    		li t0, MOV_DOWN
+	    		beq t0, s3, .down
+	    
+	    		li t0, MOV_RIGHT
+	    		beq t0, s3, .right
+	    
+	    		li t0, MOV_LEFT
+	    		beq t0, s3, .left
+	    		
+	    		li t0, MOV_UP
+			beq t0, s3, .up
 	.move:
 		mv a0, s0
         	mv a1, s1
@@ -1447,6 +1493,9 @@ check_bullet_collision:
     		beq t3, t2, .up_bullet_routine
     	
     		beq t3, t1, .colisionMetal_up
+    		
+    		beq t3, t0, .colisionBosque_up
+    		
     		j .exit_check
     		
     		.up_bullet_routine:
@@ -1460,6 +1509,7 @@ check_bullet_collision:
 			sw zero, 0(t0)
 			
 			j .exit_check
+			
 		.colisionMetal_up:
     			lw a0, bullet_x
     			lw a1, bullet_y
@@ -1470,6 +1520,20 @@ check_bullet_collision:
     			la t0, bullet_active
 			sw zero, 0(t0)
 			
+    			j .exit_check
+    		
+    		.colisionBosque_up:
+    			lw   a2, color_green   # color de la bala
+    			
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a1, a1, -1        # coordenada Y de la bala tras el paso
+		    	
+		    
+		    	jal  draw_point
+    			jal draw_tilesBosque2
+    			
     			j .exit_check
     	
     	.bullet_left_collision:
@@ -1486,6 +1550,7 @@ check_bullet_collision:
     		# — Si es marrón o gris , saltar a la rutina de colisión
     		beq  t3, t2, .left_bullet_routine
     		beq t3, t1, .colisionMetal_left
+    		beq t3, t0, .colisionBosque_left
     		j    .exit_check
 
 		.left_bullet_routine:
@@ -1501,6 +1566,7 @@ check_bullet_collision:
     			sw   zero, 0(t0)
 
     			j    .exit_check
+    			
 		.colisionMetal_left:
     			lw a0, bullet_x
     			lw a1, bullet_y
@@ -1513,6 +1579,22 @@ check_bullet_collision:
 			
     			j .exit_check
     			
+    		.colisionBosque_left:
+    			lw   a2, color_green   # color de la bala
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a0, a0, 0
+    			jal draw_point
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a0, a0, -1        # coordenada Y de la bala tras el paso
+		    	
+		    	jal  draw_point
+    			
+    			
+    			j .exit_check
 			
     	.bullet_down_collision:
     		 # — Calcular offset en vídeo: offset = 4·x + 256·y
@@ -1527,6 +1609,7 @@ check_bullet_collision:
 
     		beq  t3, t2, .down_bullet_routine
     		beq t3, t1, .colisionMetal_down
+    		beq t3, t0, .colisionBosque_down
     		j    .exit_check
 
 		.down_bullet_routine:
@@ -1554,6 +1637,22 @@ check_bullet_collision:
 			sw zero, 0(t0)
 			
     			j .exit_check
+    		.colisionBosque_down:
+    			lw   a2, color_green   # color de la bala
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a1, a1, 0
+    			jal draw_point
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a1, a1, 1        # coordenada Y de la bala tras el paso
+		    	
+		    	jal  draw_point
+    			
+    			
+    			j .exit_check
     			
     	.bullet_right_collision:
     		# — Calcular offset en vídeo: offset = 4·x + 256·y
@@ -1569,6 +1668,7 @@ check_bullet_collision:
     		# — Si es marrón o si es gris, saltar a rutina de colisión
     		beq  t3, t2, .right_bullet_routine
     		beq t3, t1, .colisionMetal_right
+    		beq t3, t0, .colisionBosque_right
     		j    .exit_check
 
 		.right_bullet_routine:
@@ -1596,6 +1696,23 @@ check_bullet_collision:
 			sw zero, 0(t0)
 			
     			j .exit_check
+    			
+    		.colisionBosque_right:
+    			lw   a2, color_green   # color de la bala
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a0, a0, 0
+    			jal draw_point
+    			
+    			lw   a0, bullet_x
+		    	lw   a1, bullet_y
+		    	addi a0, a0, 1        # coordenada Y de la bala tras el paso
+		    	
+		    	jal  draw_point
+    			
+    			
+    			j .exit_check
 	.exit_check:
 		lw ra, 0(sp)
 		addi sp, sp, 4
@@ -1609,7 +1726,7 @@ p1_loses_round:
 		
 	# Set up the next round
 	li t0, BALL_RIGHT_DIR
-	sw t0, ball_x_dir, t1
+	
 	jal clear_key_press
 	
 	lw t0, p2_score
