@@ -102,8 +102,8 @@
 .eqv ASCII_D 100 #d
 .eqv ASCII_T 116 #para bala
 .eqv NO_INPUT -1
-
 # The coordinmates of the end game screen
+
 .eqv P_CHAR_WIN_X 26
 .eqv P_CHAR_WIN_Y 5
 .eqv P_CHAR_WIN_H 5
@@ -161,6 +161,7 @@
 	color_powerup_granada:	.word 0x00ADFF2F #verde limon
 	color_powerup_helmet:	.word 0x00C8A2C8 #lila
 	color_powerup_showel:	.word 0x000000FF #azul_rey
+
 	
 	color_clay:	.word 0x00ef112d
 	
@@ -200,6 +201,7 @@
 	
 	#niveles
 	nivel: .word 0 #nivel 1=1, nivel 2=2, nivel 3=3
+
 	
 	
 	life1_x: .word 1
@@ -254,7 +256,11 @@
 	
 	contador_tanques: .word 20
 	
+	timer_movement: .word 0
 	
+	timer_invulnerability: .word 0
+
+	enemy_cooldown: .word 0
 	
 .text
 
@@ -310,9 +316,8 @@ new_game:
 # but if it were an internal function, it should save each state.
 new_round:
 	#Initialize of the required register state for  the new round
+	sw zero, timer_invulnerability, t2
 	
-	li t0, 1
-	lw t0, nivel
 	
 	sw zero, bullet_active, t1
 	
@@ -324,12 +329,13 @@ new_round:
 	jal clear_board
 	jal barreras_laterales
 	jal draw_tilesBrick1
-	jal draw_tilesBrick_aguila
 	jal draw_tilesMetal1
 	jal draw_tanks
 	jal draw_life
 	jal draw_aguila
-	#jal tank_classes
+	
+	li s9, 0 
+	li s11, 0
 	
 	
 	lw a0, player_x
@@ -353,17 +359,10 @@ new_round:
 nivel2:
 	
 	jal clear_board
-	
-	li t0, 2
-	lw t0, nivel
-	
-	sw zero, bullet_active, t1
-	
-	jal draw_level_screen2
-	jal clear_board
+	#jal draw_level2_screen
+	#jal clear_board
 	jal barreras_laterales
 	jal draw_tilesBrick2
-	jal draw_tilesBrick_aguila
 	jal draw_tilesMetal2
 	jal draw_tilesBosque2
 	jal draw_tanks
@@ -385,15 +384,8 @@ nivel2:
 #level 3
 nivel3:
 	jal clear_board
-	jal draw_level_screen3
-	jal clear_board
-	li t0, 3
-	lw t0, nivel
-	
-	sw zero, bullet_active, t1
-	
+	#jal draw_level3_screen
 	jal draw_tilesBrick3
-	jal draw_tilesBrick_aguila
 	jal draw_tilesMetal3
 	jal draw_tilesBosque2
 	jal draw_aguila
@@ -413,84 +405,264 @@ nivel3:
 
 	j main_game_loop
 
+genbasico:
+	
+	li t0, 4 #basico
+	li a0, 5 #X
+	li a1, 5 #Y
+	jal draw_enemy
+	li s2, 5    # x = 5
+	li s3, 5    # y = 5
+	j bgen
+	
+	
+genrapido:
+	li t0, 3 #rapido
+	li a0, 20 
+	li a1, 5
+	jal draw_enemy
+	li s3, 20    # x = 5
+	li s4, 5    # y = 5
+	j rgen
+	
+genpow:	
+	li t0, 2 #poderoso
+	li a0, 35
+	li a1, 5
+	jal draw_enemy
+	
+	j pgen
+	
+	
+genpup:
+	li t0, 1 #powerup
+	li a0, 50
+	li a1, 5
+	jal draw_enemy
+	
+	j pugen
 
-
-tank_classes:
+blackout:
+	li t1,1
+	li t2,2
+	li t3,3
+	li t4,4
+	addi s9,s9,1
+	li t0,4
+	beq s9,t0, .regenerar
+	beq t6,t1 .Bcontinue
+	#beq t6,t2 .Fcontinue
 	
-	
-	li a0, 0
-	li, a1,4
-	li a7, 42
-	ecall
-	add t1,a0,zero
-	
-	li a2, 0
-	li a3, 0
-	li a4, 0
-	li a5, 0
-	li s1, 0
-	li s2, 1
-	li s3, 2
-	li s4, 3
-	beq t1,s1, .libreb
-	beq t1,s2, .librer
-	beq t1,s3, .librep
-	beq t1,s4, .libreu
-	
-	
-	.libreb:
-	beq a2,zero,.basico
-	.librer:
-	beq a3,zero,.rapido
-	.librep:
-	beq a4,zero,.poder
-	.libreu:
-	beq a5,zero,.powup
-	beq zero,zero,gen
-	
-    	.basico: 
-    	
-    	addi s8,s8,1
-		#prueba enemigo
-		lw a0, tank4_x
-		lw a1, tank4_y
-		li t0, BASIC_ENEMY
-		jal draw_enemy
-		mv a3, s0
-		addi t2,zero,1
-		j gen
+	.regenerar:
+	li s11, 0
+	beq t6,t1 .Bcontinue
+	#beq t6,t2 .Fcontinue
 		
-	.rapido: 
-	addi s8,s8,1
-	lw a0, tank3_x
-	lw a1, tank3_y
-		li t0, FAST_ENEMY
-		jal draw_enemy
-		mv a3, s0
-		addi t3,zero,1
-		j gen
+	
+move_basic_enemy_randomized:
+	    addi sp, sp, -24
+	    sw ra, 0(sp)
+	    sw t0, 4(sp)
+	    sw t1, 8(sp)
+	    sw t2, 12(sp)
+	    sw t3, 16(sp)
+	    
+	
+    mv t0, s2
+    mv t1, s3
+    slli t2, t0, 2
+    slli t3, t1, 8
+    add t2, t2, t3
+    add t2, gp, t2
 
-	.poder: 
-	addi s8,s8,1
-	lw a0, tank1_x
-	lw a1, tank1_y
-		li t0, POWER_ENEMY
-		jal draw_enemy
-		mv a3, s0
-		addi t4,zero,1
-		j gen
-						
-	.powup: 
-	addi s8,s8,1
-	lw a0, tank2_x
-	lw a1, tank2_y
-		li t0, PUP_ENEMY
-		jal draw_enemy
-		mv a3, s0
-		addi t5,zero,1
-		j gen
+    lw t4, 0(t2)
+    lw t5, color_black
+    li t6, 1
+    beq t4, t5, blackout
+    .Bcontinue:   
+    beq t4, t5, .Bdone
+    
+	    # Generar número random entre 1 y 4
+	    li a0, 0
+	    li a1, 15
+	    li a7, 42
+	    ecall            # Resultado en a0
+	
+	    
+	
+	    # Calcular dirección en memoria
+	    slli t0, s2, 2       # enemy_x * 4
+	    slli t1, s3, 8       # enemy_y * 256
+	    add t2, t0, t1       # offset = x*4 + y*256
+	
+	    lw t3, color_brown
+	    lw t4, color_gray
+	
+	    # Dirección aleatoria en s6
+	    li t5, 3			
+	    blt a0, t5, .Bcheck_right	#3/15 prob
+	    li t5, 3
+	    beq a0, t5, .Bcheck_left	#1/15 prob
+	    li t5, 4
+	    beq a0, t5, .Bcheck_up	#1/15 prob
+	    li t5, 5
+	    beq a0, t5, .Bcheck_down	#1/15 prob
+	    li t5, 6
+	    bge a0, t5, .Bdone		#6/15 prob
+	    
+	    
+	.Bcheck_left:
+	    li t6, 4
+	    ble s2, t6, .Bcheck_up
+	    
+	    
+	    addi t2, t2, -4
+	    add t2, gp, t2
+	    
+	    
+	    # Validar rango antes del lw
+	    li t0, 524288         # Límite del framebuffer
+	    sub t1, t2, gp
+	    blt t1, zero, .Bdone
+	    bge t1, t0, .Bdone
+	
+	    lw t6, 0(t2)
+	    beq t6, t3, .Bcheck_up
+	    beq t6, t4, .Bcheck_up
+	    
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, color_black        
+	    jal draw_point
+	    
+	    addi s2, s2, -1
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, base_enemy_color         
+	    jal draw_point
+	    
+	    
+	    j .Bdone
+	    
+	.Bcheck_up:
+	    li t6, 4
+	    ble s3, t6, .Bcheck_right
+	
+	    addi t2, t2, -256
+	    add t2, gp, t2
+	    
+	     # Validar rango antes del lw
+	li t0, 524288         # Límite del framebuffer
+	sub t1, t2, gp
+	blt t1, zero, .Bdone
+	bge t1, t0, .Bdone
+	
+	    lw t6, 0(t2)
+	    beq t6, t3, .Bcheck_right
+	    beq t6, t4, .Bcheck_right
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, color_black       
+	    jal draw_point
+	    
+	    addi s3, s3, -1
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, base_enemy_color         
+	    jal draw_point
+	    
+	    
+	    j .Bdone
+	    
+	.Bcheck_right:
+	    li t6, 51
+	    bge s2, t6, .Bcheck_down
+	   
+	
+	    addi t2, t2, 4
+	    add t2, gp, t2
+	    
+	     # Validar rango antes del lw
+	li t0, 524288         # Límite del framebuffer
+	sub t1, t2, gp
+	blt t1, zero, .Bdone
+	bge t1, t0, .Bdone
+	
+	    lw t6, 0(t2)
+	    beq t6, t3, .Bcheck_down
+	    beq t6, t4, .Bcheck_down
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, color_black        
+	    jal draw_point
+	    
+	    addi s2, s2, 1
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, base_enemy_color         
+	    jal draw_point
+	    
+	    j .Bdone
+	
+	.Bcheck_down:
+	    li t6, 27
+	    bge s3, t6, .Bcheck_up
+	
+	    addi t2, t2, 256
+	    add t2, gp, t2
+	    
+	     # Validar rango antes del lw
+	li t0, 524288         # Límite del framebuffer
+	sub t1, t2, gp
+	blt t1, zero, .Bdone
+	bge t1, t0, .Bdone
+	
+	    lw t6, 0(t2)
+	    beq t6, t3, .Bcheck_up
+	    beq t6, t4, .Bcheck_up
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, color_black         
+	    jal draw_point
+	    
+	    addi s3, s3, 1
+	    
+	    mv a0, s2
+	    mv a1, s3
+	    lw a2, base_enemy_color         
+	    jal draw_point
+	    
+	    j .Bdone
+	
+	
+	
+	.Bdone:
+	
+	
+	    # Restaurar y salir
+	    lw ra, 0(sp)
+	    lw t0, 4(sp)
+	    lw t1, 8(sp)
+	    lw t2, 12(sp)
+	    lw t3, 16(sp)
+	    lw s7, 20(sp)
+	    addi sp, sp, 24
+	    jr ra
+	
 
+   
+	
+#######################################################################################################
+	
 
+	
 # Function: main_game_loop
 # This function is the main game loop of the game when playing
 #	The function does not have parameters, but due to speed internally uses the following conventions
@@ -505,30 +677,46 @@ tank_classes:
 # Return:
 # 	void.
 
-li s8,0
-li s9,0
-li s10,4
-li s11,5
 main_game_loop:
-	 	
+
+		.draw_objects:
+		    # DIBUJAR LOS ELEMENTOS DEL MAPA
+		    jal barreras_laterales
 		
-	.draw_objects:
-	#DIBUJAR LOS ELEMENTOS DEL MAPA
-		jal barreras_laterales
+		    li t1, 1
+		    li t2, 2
+		    li t3, 3
+		    li t4, 4
+		    addi s11, s11, 1
+		
+		    beq s11, t1, genbasico
+		bgen:
+    		jal move_basic_enemy_randomized
+		
+		
+		
+		#beq s11,t2,genrapido
+		rgen:
+		#jal move_fast_enemy_randomized
+		#beq s11,t3,genpow
+		
+		pgen:
+		
+		#beq s11,t4,genpup
+		
+		pugen:
 		
 		jal move_bullet
 
 		
-		#j tank_classes
 		
-		gen:
 
 	#movimiento player
 		lw a0, player_x
 		lw a1, player_y
 		lw a2, color_red
 		mv a3, s0
-		
+						
 		jal draw_paddle
 		sw a0, player_x, t0 
 		sw a1, player_y, t0
@@ -566,10 +754,6 @@ main_game_loop:
 	 	
 	.end_standby:
 		j .draw_objects
-		
-		
-		
-		
 		
 # Function: adjust_dir
 # Parameters:
@@ -793,8 +977,8 @@ check_color_powerUp:
 	
 	#carga de colores del powerUp
     	lw t2, color_powerup_granada
-    	lw t1, color_powerup_helmet
-    	lw t0, color_powerup_showel
+    	lw, t1, color_powerup_helmet
+    	lw, t0, color_powerup_showel
     	
 	slli t5, t5, 2 	#pos x la multiplico por 4          
     	slli t6, t6, 8 	#pos y la multiplico por 256         
@@ -809,7 +993,7 @@ check_color_powerUp:
 	beq t3, t1, .activar_casco
 	beq t3, t2, .activar_granada
 	beq t3, t0, .activar_pala
-	#j .powerUp_end
+	j .powerUp_end
     
     	#----------------Chequea el bloque x-1 (izquierda)--------------------
     	addi t6, t6, -8         
@@ -818,7 +1002,7 @@ check_color_powerUp:
     	beq t3, t1, .activar_casco
 	beq t3, t2, .activar_granada
 	beq t3, t0, .activar_pala
-    	#j .powerUp_end
+    	j .powerUp_end
     
 	#----------------Chequea el bloque y-1(arriba)--------------------
     	addi t6, t6, -252         
@@ -827,7 +1011,7 @@ check_color_powerUp:
     	beq t3, t1, .activar_casco#lila
 	beq t3, t2, .activar_granada#verde limon
 	beq t3, t0, .activar_pala#beige
-	#j .powerUp_end
+	j .powerUp_end
     
     	
     	#----------------Chequea el bloque y+1(abajo)--------------------
@@ -837,7 +1021,6 @@ check_color_powerUp:
     	beq t3, t1, .activar_casco
 	beq t3, t2, .activar_granada
 	beq t3, t0, .activar_pala
-	
 	j .powerUp_end
     
     	
@@ -846,9 +1029,7 @@ check_color_powerUp:
 		la t0, powerUp_casco
 		li t1, 1
 		sw t1, 0(t0)
-		
-		la t3, timer_casco
-		sw zero, 0(t3)
+		jal powerup_helmet
 		
 		j .powerUp_end
 	.activar_pala:
@@ -857,18 +1038,13 @@ check_color_powerUp:
 		la t0, powerUp_pala
 		sw t1, 0(t0)
 		
-		la t3, timer_pala
-		sw zero, 0(t3)
-		
 		j .powerUp_end
 	.activar_granada: 
 		#le pasa encima al power up y lo activa
 		li t1, 1
 		la t0, powerUp_granada
-		sw t1, 0(t0)
 		
-		la t3, timer_granada
-		sw zero, 0(t3)
+		sw t1, 0(t0)
 		
 		j .powerUp_end
     	.powerUp_end:
@@ -876,212 +1052,23 @@ check_color_powerUp:
 		addi sp, sp 4
 
     		jr ra
-
-#FUNCIÓN PARA EL POWER UP DEL CASCO   	
-powerup_helmet:
-    	addi sp, sp, -4
-    	sw   ra, 0(sp)
-
-    	# 1) ¿Casco activo?
-    	la   t0, powerUp_casco
-    	lw   t0, 0(t0)
     	
-    	beq  t0, zero, .helmet_end
-    		
-    		# 2) Incrementar y guardar el contador
-	    	lw   t1, timer_casco
-		addi t1, t1, 1
-	    	la   t3, timer_casco
-	    	sw   t1, 0(t3)
-
-    		# 3) Mientras t1 != 1000 → mantener invulnerabilidad
-    		li   t2, 1000
-    		bne  t2, t1, .helmet_active
-
-    		# 4) Expiró el power-up (t1 == 1000)
-    		#   — Desactivar flag de casco
-    		la   t3, powerUp_casco
-    		sw   zero, 0(t3)
-    		#   — Resetear contador
-    		la   t3, timer_casco
-    		sw   zero, 0(t3)
-    		#   — Quitar invulnerabilidad
-    		la   t3, invulnerable
-    		sw   zero, 0(t3)
-    		
-    		lw a2, color_black
-		li a0, 56
-		li a1, 27
-		jal draw_point
-			
-    		j    .helmet_end
-
-		.helmet_active:
-			# 5) Aún dentro de la duración: asegurar invulnerabilidad
-    			la   t3, invulnerable
-    			li   t1, 1
-    			sw   t1, 0(t3)
-
-    			# (Opcional) podrías aquí dibujar un ícono o efecto de casco
-			lw a2, color_powerup_helmet
-			li a0, 56
-			li a1, 27
-			jal draw_point
-			
-			j .helmet_end
-		.helmet_end:
-    			lw   ra, 0(sp)
-    			addi sp, sp,  4
-    			jr   ra
-
-#FUNCIÓN PARA EL POWER UP DE LA PALA	
-powerup_showel:
+powerup_helmet:
 	addi sp, sp, -4
-	sw ra, 0(sp)
-	
-	#hay pala activa?
-	la t0, powerUp_pala
-	lw t0, 0(t0)
-	
-	beq t0, zero, .pala_desactivada
-		#incrementa el contador
-		lw t1, timer_pala
-		addi t1,t1,1
-		
-		la t3, timer_pala
-	 	sw t1, 0(t3)
-	 	
-	 	lw a0, timer_pala
-		li a7, 1
-		ecall
-		
-		li t2, 1000 #1 segundo
-		bne t2, t1, .aguila_metal
-		
-		#si timer_pala == 50 --> desactivar el power up y resetear
-		la t3, powerUp_pala 
-		sw zero, 0(t3)		#powerUP_showel = 0
-	
-		la t3, timer_pala
-		sw zero, 0(t3)	#timer_pala = 0
-	
-		lw a2, color_black
-		li a0, 57
-		li a1, 27
-		jal draw_point
-			
-		jal draw_tilesBrick_aguila
-		j .pala_desactivada
-		
-		.aguila_metal:
-			lw a2, color_powerup_showel
-			li a0, 57
-			li a1, 27
-			jal draw_point
-			
-			jal draw_tilesMetal_aguila
-			j .pala_desactivada
-			
-		    	#termina
-	.pala_desactivada:
-		lw ra, 0(sp)
-		addi sp, sp, 4
-		jr ra
-
-#funcion para activar granada #coordenada 58
-powerup_granada:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-	
-	lw ra, 0(sp)
-	addi sp, sp, 4
+ 	sw ra, 0(sp)
+ 	
+ 	lw t1, timer_movement
+	addi t1,t1,1
+	li t2, 50
+ 	sw t1, timer_movement, t3
+	bne t2, t1, .invulnerability
+ 	
+ 	.invulnerability:
+ 	
+ 	lw ra, 0(sp)
+ 	addi sp, sp, 4
 	jr ra
-	
-draw_tilesBrick_aguila:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-	
-	#muro del aguila
-	lw a2, color_brown
-	li a0, 25
-	li a1, 23
-	jal draw_point
-	li a0, 25
-	li a1, 24
-	jal draw_point
-	li a0, 25
-	li a1, 25
-	jal draw_point
-	li a0, 25
-	li a1, 26
-	jal draw_point
-	li a0, 25
-	li a1, 27
-	jal draw_point
-	    	
-	li a0, 26
-	li a1, 23
-	jal draw_box
-	li a0, 28
-	li a1, 23
-	jal draw_box
-	    	
-	li a0, 29
-	li a1, 25
-	jal draw_point
-	li a0, 29
-	li a1, 26
-	jal draw_point
-	li a0, 29
-	li a1, 27
-	jal draw_point
-	
-	lw ra, 0(sp)
-	addi sp, sp, 4
-	jr ra
-
-draw_tilesMetal_aguila:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-	
-	#muro del aguila
-	lw a2, color_gray
-	li a0, 25
-	li a1, 23
-	jal draw_point
-	li a0, 25
-	li a1, 24
-	jal draw_point
-	li a0, 25
-	li a1, 25
-	jal draw_point
-	li a0, 25
-	li a1, 26
-	jal draw_point
-	li a0, 25
-	li a1, 27
-	jal draw_point
-	    	
-	li a0, 26
-	li a1, 23
-	jal draw_box
-	li a0, 28
-	li a1, 23
-	jal draw_box
-	    	
-	li a0, 29
-	li a1, 25
-	jal draw_point
-	li a0, 29
-	li a1, 26
-	jal draw_point
-	li a0, 29
-	li a1, 27
-	jal draw_point
-	
-	lw ra, 0(sp)
-	addi sp, sp, 4
-	jr ra
+    	
 # Function: 
 # Parameters:
 #	a0: paddle x position
@@ -1106,25 +1093,6 @@ draw_paddle:
 	
 	jal check_color_collision
 	jal check_color_powerUp
-	
-	# si la pala está activa, procesa el timer y dibuja el águila
-    	la   t0, powerUp_pala
-    	lw   t0, 0(t0)
-    	beq  t0, zero, .no_pala      # si no está activo, saltar
-    	jal  powerup_showel          # incrementa timer, decide metal o brick
-
-	.no_pala:
-    	# … resto de tu lógica de dibujo, colisiones, etc. …
-    
-    	# si la pala está activa, procesa el timer y dibuja el águila
-    	la   t0, powerUp_casco
-    	lw   t0, 0(t0)
-    	beq  t0, zero, .no_casco # si no está activo, saltar
-    	jal powerup_helmet
-    	
-    	.no_casco: 
-    	#sigue con el resto del código
-    	
 	li t0, MOV_STAY 
     	beq t0, s3, .no_mov 
 
@@ -1453,44 +1421,6 @@ set_bullet_direction:
 	
 	.dont_set_dir:
 	    	jr ra
-	
-
-
-
-
-	
-p1_loses_round:
-	# Incremente player 2's score
-	lw t0, p2_score
-	addi t0, t0, 1
-	sw t0, p2_score, t1
-		
-	# Set up the next round
-	li t0, BALL_RIGHT_DIR
-	
-	jal clear_key_press
-	
-	lw t0, p2_score
-	li t1, GAME_WIN_POINTS
-	beq t0, t1, game_over
-	
-	j new_round
-		
- game_over:
-	
-	jal clear_board
-	jal draw_game_over
-		
-	select:
-    	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
-    	li t1, ASCII_2
-    	beq t0, t1, play
-    	   	
-    	li a0, 250
-    	li a7, 32
-    	ecall
-    	
-    	j select # If a key was not pressed go back to the loop	
 # a0: player_X
 # a1: player_y
 #a2, color_white
@@ -1992,9 +1922,52 @@ check_bullet_collision:
 		lw ra, 0(sp)
 		addi sp, sp, 4
 	    	jr ra
-	    	
-	    	
+	
+p1_loses_round:
+	# Incremente player 2's score
+	lw t0, p2_score
+	addi t0, t0, 1
+	sw t0, p2_score, t1
+		
+	# Set up the next round
+	li t0, BALL_RIGHT_DIR
+	
+	jal clear_key_press
+	
+	lw t0, p2_score
+	li t1, GAME_WIN_POINTS
+	beq t0, t1, game_over
+	
+	j new_round
+		
+ game_over:
+	
+	jal clear_board
+	jal draw_game_over
+		
+	select:
+    	lw t0, KEY_INPUT_ADDRESS # Verify if the player pressed an input
+    	li t1, ASCII_2
+    	bne t0, t1, .noplay
+    	j play
+    	.noplay:
+    	
+    	   	
+    	li a0, 250
+    	li a7, 32
+    	ecall
+    	
+    	j select # If a key was not pressed go back to the loop	
+#end_game:
+	#jal clear_board
+
+	#lw t0, p1_score
+	#li t1, GAME_WIN_POINTS
+	#bne t0, t1, .game_over_text
+#Function: kill_enemy_counter
+#Parameters:
 #t3: contador enemigos  						
+
 kill_tank_counter:
 	addi sp,sp,-4
 	sw ra, 0(sp)
@@ -2615,550 +2588,6 @@ draw_level_screen:
 	
 	jr ra 
 	
-draw_level_screen2:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 4
-	lw a2, color_cyan
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 5
-	lw a2, color_orange
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 6
-	lw a2, color_rosa
-	li a3, 61
-	jal draw_horizontal_line
-	
-	#L
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 11
-	li a1, LEVEL_TEXT_Y
-	lw a2, color_white
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 11
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 2
-	jal draw_horizontal_line
-	
-	#The E
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 16
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a0, 1
-	jal draw_horizontal_line
-	
-	#V
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 20
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 20
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 1
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 21
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 2
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 22
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 23
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 4
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 24
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 5
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 25
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 4
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 26
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 27
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 2
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 28
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 1
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 28
-	li a1, LEVEL_TEXT_Y
-
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	#The E
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 31
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a0, 1
-	jal draw_horizontal_line
-	
-	#L
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 35
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 35
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 2
-	jal draw_horizontal_line
-	
-	#2
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a3, a0, 4
-    	jal  draw_horizontal_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 44
-    	li   a1, LEVEL_TEXT_Y
-    	li   a3, LEVEL_TEXT_Y
-    	addi a3, a3, 3
-    	jal  draw_vertical_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-	addi a1, a1, 4
-    	addi a3, a0, 4
-    	jal  draw_horizontal_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a1, a1, 5
-    	li   a3, LEVEL_TEXT_Y
-    	addi a3, a3, LEVEL_TEXT_H
-    	jal  draw_vertical_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a1, a1, LEVEL_TEXT_H
-    	addi a3, a0, 4
-    	jal  draw_horizontal_line
-    	
-    	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 19
-	lw a2, color_cyan
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 18
-	lw a2, color_orange
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 17
-	lw a2, color_rosa
-	li a3, 61
-	jal draw_horizontal_line
-	
-	lw ra, 0(sp)
-	addi sp, sp, 4
-	
-	li a0, 1000
-	li a7, 32		
-	ecall		# 1 second delay
-	
-	jr ra 
-	
-draw_level_screen3:
-	addi sp, sp, -4
-	sw ra, 0(sp)
-
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 4
-	lw a2, color_cyan
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 5
-	lw a2, color_orange
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 6
-	lw a2, color_rosa
-	li a3, 61
-	jal draw_horizontal_line
-	
-	#L
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 11
-	li a1, LEVEL_TEXT_Y
-	lw a2, color_white
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 11
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 2
-	jal draw_horizontal_line
-	
-	#The E
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 15
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 16
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a0, 1
-	jal draw_horizontal_line
-	
-	#V
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 20
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 20
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 1
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 21
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 2
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 22
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 23
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 4
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 24
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 5
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 25
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 4
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 26
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 27
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 2
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 28
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 1
-	
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 28
-	li a1, LEVEL_TEXT_Y
-
-	addi a3, a1, 1
-	jal draw_vertical_line
-	
-	#The E
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 30
-	li a1, LEVEL_TEXT_Y
-	
-	addi a3, a0, 3
-	jal draw_horizontal_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 31
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 3
-	
-	addi a3, a0, 1
-	jal draw_horizontal_line
-	
-	#L
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 35
-	li a1, LEVEL_TEXT_Y
-	
-	li a3, LEVEL_TEXT_Y
-	addi a3, a3, LEVEL_TEXT_H
-	jal draw_vertical_line
-	
-	li a0, LEVEL_TEXT_X
-	addi a0, a0, 35
-	li a1, LEVEL_TEXT_Y
-	addi a1, a1, 6
-	
-	addi a3, a0, 2
-	jal draw_horizontal_line
-	
-	#3
-	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a3, a0, 2
-    	jal  draw_horizontal_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 43
-    	li   a1, LEVEL_TEXT_Y
-    	li   a3, LEVEL_TEXT_Y
-    	addi a3, a3, 6
-    	jal  draw_vertical_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a1, a1, 3
-    	addi a3, a0, 2
-    	jal  draw_horizontal_line
-
-    	li   a0, LEVEL_TEXT_X
-    	addi a0, a0, 40
-    	li   a1, LEVEL_TEXT_Y
-    	addi a1, a1, LEVEL_TEXT_H
-    	addi a3, a0, 2
-    	jal  draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 19
-	lw a2, color_cyan
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 18
-	lw a2, color_orange
-	li a3, 61
-	jal draw_horizontal_line
-	
-	li a0, 2
-	li a1, TITLE_SCREEN_FIRST_LINE_ROW_Y
-	addi a1, a1, 17
-	lw a2, color_rosa
-	li a3, 61
-	jal draw_horizontal_line
-	
-	lw ra, 0(sp)
-	addi sp, sp, 4
-	
-	li a0, 1000
-	li a7, 32		
-	ecall		# 1 second delay
-	
-	jr ra 
-	
 	
 barreras_laterales:
 	
@@ -3201,7 +2630,7 @@ barreras_laterales:
 #-------------------Barreras superiores-------------------	
 	li a0, 9 #inicio posicion en x
 	li a1, 0 #posicion en y
-	lw a2, color_barreras
+	lw a2, color_white
 	li a3, 63 #fin posicion en x
 	jal draw_horizontal_line
 	
@@ -3229,33 +2658,16 @@ barreras_laterales:
 	li a1, 28 #posicion en y
 	jal draw_horizontal_line
 	
-	
 	li a0, 55 #inicio posicion en x
 	li a1, 4 #posicion en y
 	li a3, 60 #fin posicion en x
 	jal draw_horizontal_line
 	
-	li a1, 26 #posicion en y
+	li a1, 27 #posicion en y
 	jal draw_horizontal_line
 	
-	li a1, 27
-	li a0, 55
-	jal draw_point
-	
-	li a0, 59
-	jal draw_point
-	
-	li a0, 60
-	jal draw_point
-	
-	li a0, 56
-	jal draw_point
-	
-	li a0, 57
-	jal draw_point
-	
-	li a0, 58
-	jal draw_point
+	li a1, 26 #posicion en y
+	jal draw_horizontal_line
 	
 	lw ra, 0(sp)
 	addi sp, sp, 4
@@ -3601,6 +3013,40 @@ draw_tilesBrick1:
     	li a1, 24
     	jal draw_box
     	
+	#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
     
     	#Coordenadas de los powerups
     	lw a2, color_powerup_granada
@@ -3626,6 +3072,41 @@ draw_tilesBrick1:
 draw_tilesBrick2:
 	addi sp,sp, -4
 	sw ra, 0(sp)
+	
+#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
     	
     	#1 columna
     	li a0, 6#x
@@ -3837,6 +3318,41 @@ draw_tilesBrick2:
 draw_tilesBrick3:
 	addi sp,sp, -4
 	sw ra, 0(sp)
+	
+#muro del aguila
+	lw a2, color_brown
+    	li a0, 25
+    	li a1, 23
+    	jal draw_point
+    	li a0, 25
+    	li a1, 24
+    	jal draw_point
+    	li a0, 25
+    	li a1, 25
+    	jal draw_point
+    	li a0, 25
+    	li a1, 26
+    	jal draw_point
+	li a0, 25
+    	li a1, 27
+    	jal draw_point
+    	
+    	li a0, 26
+    	li a1, 23
+    	jal draw_box
+    	li a0, 28
+    	li a1, 23
+    	jal draw_box
+    	
+    	li a0, 29
+    	li a1, 25
+    	jal draw_point
+    	li a0, 29
+    	li a1, 26
+    	jal draw_point
+    	li a0, 29
+    	li a1, 27
+    	jal draw_point
     	
     	#tiles del mapa
     	li a0, 4
@@ -4395,7 +3911,65 @@ draw_tilesBosque3:
 	lw ra, 0(sp)
 	addi sp, sp, 4
 	jr ra
-		
+	
+	
+
+
+
+# Function: draw_score
+# Parameters:
+#	a0: score of the player
+#	a1: column of the leftmost scoring dot
+# Return:
+#	void
+draw_score:
+	addi sp, sp, -16
+	sw ra, 0(sp)
+	sw s0, 4(sp)
+	sw s1, 8(sp)
+	sw a0, 12(sp)
+	
+	mv s0, a0
+	mv s1, a1
+	li t0, SCORE_FIRST_ROW_POINTS
+	ble s0, t0, .score_row_1
+	
+	.score_row_2:
+	li  t0, SCORE_SECOND_ROW_POINTS
+	sub t0, s0, t0
+	li t1, 1
+	sll t0, t0, t1
+	add a0, t0, s1 
+	li a1, ROW_3
+	lw a2, color_white 
+	jal draw_point
+	
+	addi s0, s0, -1
+	li t0, SCORE_SECOND_ROW_POINTS
+	bge s0, t0, .score_row_2
+	
+	.score_row_1:
+	beq s0, zero, .score_end
+	addi t0, s0, -1
+	li t1, 1 # I put the number here directly without label because its use is evident
+	sll t0, t0, t1
+	add a0, t0, s1 
+	li a1, ROW_1
+	lw a2, color_white 
+	jal draw_point
+	
+	addi s0, s0, -1
+	j .score_row_1
+	
+	.score_end:
+	lw ra, 0(sp)
+	lw s0, 4(sp)
+	lw s1, 8(sp)
+	lw a0, 12(sp)
+	addi sp, sp, 16
+	
+	jr ra
+	
 		
 # Function: draw_point
 # Parameters:
@@ -4869,7 +4443,7 @@ draw_title_screen:
 	# The P
 	li a0, PRESS_TEXT_X
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -4916,7 +4490,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 6
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	jal draw_point
 
 	li a0, PRESS_TEXT_X
@@ -4966,7 +4540,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 13
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
@@ -4998,7 +4572,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 16
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 	
@@ -5012,7 +4586,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 17
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	jal draw_point
 	
 	li a0, PRESS_TEXT_X
@@ -5044,7 +4618,7 @@ draw_title_screen:
 	li a0, PRESS_TEXT_X
 	addi a0, a0, 23
 	li a1, PRESS_TEXT_Y
-	lw a2, color_barreras
+	lw a2, color_powerup_showel
 	addi a3, a1, PRESS_TEXT_H
 	jal draw_vertical_line
 			
