@@ -256,6 +256,10 @@
 	
 	#enemigos
 	enemy_cooldown: .word 0
+	bullet_enemy_x: .word 0
+	bullet_enemy_y: .word 0
+	bullet_enemy_state: .word 0
+	bullet_enemy_direction: .word 0
 	
 .text
 
@@ -2022,6 +2026,9 @@ check_bullet_collision:
     		lw t2, color_purple
     		beq t3, t2, .up_bullet_collision_aguila
     		
+    		lw t2, base_enemy_color
+    		beq t3, t2, .up_bullet_collision_enemy
+    		
     		j .exit_check
     		
     		.up_bullet_routine:
@@ -2063,7 +2070,34 @@ check_bullet_collision:
     			j .exit_check
     			
     		.up_bullet_collision_aguila:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, -1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
     			jal game_over
+    			j .exit_check
+    		
+    		.up_bullet_collision_enemy:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, -1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
+			la t1, contador_tanques
+			li t2, -1
+			sw t2, 0(t1)
+			
+			jal erase_tank
+			
     			j .exit_check
     	
     	.bullet_left_collision:
@@ -2084,6 +2118,9 @@ check_bullet_collision:
     		
     		lw t2, color_purple
     		beq t3, t2, .left_bullet_collision_aguila
+    		
+    		lw t2, base_enemy_color
+    		beq t3, t2, .left_bullet_collision_enemy
     		
     		j    .exit_check
 
@@ -2130,7 +2167,19 @@ check_bullet_collision:
     			j .exit_check
     			
     		.left_bullet_collision_aguila:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, -1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
     			jal game_over
+    			j .exit_check
+    			
+    		.left_bullet_collision_enemy:
     			j .exit_check
 			
     	.bullet_down_collision:
@@ -2150,6 +2199,9 @@ check_bullet_collision:
     		
     		lw t2, color_purple
     		beq t3, t2, .down_bullet_collision_aguila
+    		
+    		lw t2, base_enemy_color
+    		beq t3, t2, .down_bullet_collision_enemy
     		
     		j    .exit_check
 
@@ -2195,7 +2247,20 @@ check_bullet_collision:
     			j .exit_check
     		
     		.down_bullet_collision_aguila:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, 1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
     			jal game_over
+    			
+    			j .exit_check
+    			
+    		.down_bullet_collision_enemy:
     			j .exit_check
     			
     	.bullet_right_collision:
@@ -2216,6 +2281,9 @@ check_bullet_collision:
     		
     		lw t2, color_purple
     		beq t3, t2, .right_bullet_collision_aguila
+    		
+    		lw t2, base_enemy_color
+    		beq t3, t2, .right_bullet_collision_enemy
     		
     		j    .exit_check
 
@@ -2261,7 +2329,20 @@ check_bullet_collision:
     	
     			j .exit_check
     		.right_bullet_collision_aguila:
+    			lw a0, bullet_x
+    			lw a1, bullet_y
+    			addi a1, a1, 1
+    			lw a2, color_black
+    			jal draw_point
+    			
+    			la t0, bullet_active
+			sw zero, 0(t0)
+			
     			jal game_over
+    			
+    			j .exit_check
+    			
+    		.right_bullet_collision_enemy:
     			j .exit_check
 	.exit_check:
 		lw ra, 0(sp)
@@ -5725,6 +5806,7 @@ draw_title_screen:
 erase_life:
 	addi sp,sp,-4
 	sw ra, 0(sp)	
+	
 	lw a2, color_black
 		
 	lw t3, contador_vidas
@@ -5759,7 +5841,7 @@ erase_life:
 	jal draw_point
 		
 	.nada:
-	bne t3, x0, .dale
+	bne t3, zero, .dale
 	jal game_over
 	.dale:
 	
@@ -5847,6 +5929,212 @@ draw_tanks:
 	addi sp, sp,4
 	jr ra	
 	
+    .globl erase_tank
+erase_tank:
+    	# — Prolog
+    	addi sp, sp, -4
+    	sw   ra, 0(sp)
+
+    	# 1) Cargar y decrementar el contador
+    	lw   t3, contador_tanques   # t3 = nº actual de tanques
+    	addi t3, t3, -1             # t3 = t3 - 1
+    	lw   a2, color_black        # color para “borrar” el punto
+
+    	# 2) Según t3, borrar el icono nº (t3+1).
+    	#    ÍNDICE 20 → t3==19 → (59,24)
+    	li   t0, 19
+    	beq  t3, t0, .erase20
+
+    	#    19 → t3==18 → (59,22)
+    	li   t0, 18
+    	beq  t3, t0, .erase19
+
+    	#    18 → t3==17 → (59,20)
+   	li   t0, 17
+    	beq  t3, t0, .erase18
+
+    	#    17 → t3==16 → (59,18)
+    	li   t0, 16
+    	beq  t3, t0, .erase17
+
+    	#    16 → t3==15 → (59,16)
+    	li   t0, 15
+    	beq  t3, t0, .erase16
+
+    	#    15 → t3==14 → (59,14)
+    	li   t0, 14
+    	beq  t3, t0, .erase15
+
+    	#    14 → t3==13 → (59,12)
+    	li   t0, 13
+    	beq  t3, t0, .erase14
+
+    	#    13 → t3==12 → (59,10)
+    	li   t0, 12
+    	beq  t3, t0, .erase13
+
+    	#    12 → t3==11 → (59,8)
+    	li   t0, 11
+    	beq  t3, t0, .erase12
+
+    	#    11 → t3==10 → (59,6)
+    	li   t0, 10
+    	beq  t3, t0, .erase11
+
+    	#    10 → t3==9 → (56,24)
+    	li   t0, 9
+    	beq  t3, t0, .erase10
+
+   	#     9 → t3==8 → (56,22)
+    	li   t0, 8
+    	beq  t3, t0, .erase9
+
+    	#     8 → t3==7 → (56,20)
+    	li   t0, 7
+    	beq  t3, t0, .erase8
+
+    	#     7 → t3==6 → (56,18)
+    	li   t0, 6
+    	beq  t3, t0, .erase7
+
+    	#     6 → t3==5 → (56,16)
+    	li   t0, 5
+    	beq  t3, t0, .erase6
+
+    	#     5 → t3==4 → (56,14)
+    	li   t0, 4
+    	beq  t3, t0, .erase5
+
+    	#     4 → t3==3 → (56,12)
+    	li   t0, 3
+    	beq  t3, t0, .erase4
+
+    	#     3 → t3==2 → (56,10)
+    	li   t0, 2
+    	beq  t3, t0, .erase3
+
+    	#     2 → t3==1 → (56,8)
+    	li   t0, 1
+    	beq  t3, t0, .erase2
+
+    	#     1 → t3==0 → (56,6)
+    	li   t0, 0
+    	beq  t3, t0, .erase1
+
+    	# si t3 < 0 o >19, nada que borrar
+    	j    .skip_erase
+
+.erase20:
+	li a0, 59
+	li a1, 24
+	jal draw_point
+	j .skip_erase
+.erase19:
+	li a0, 59 
+	li a1, 22 
+	jal draw_point
+	j .skip_erase
+.erase18:
+	li a0, 59
+	li a1, 20 
+	jal draw_point 
+	j .skip_erase
+.erase17:
+	li a0, 59
+	li a1, 18
+	jal draw_point
+	j .skip_erase
+.erase16:
+	li a0, 59
+	li a1, 16
+	jal draw_point
+	j .skip_erase
+.erase15:
+	li a0, 59
+	li a1, 14
+	jal draw_point 
+	j .skip_erase
+.erase14:
+	li a0, 59
+	li a1, 12
+	jal draw_point
+	j .skip_erase
+.erase13:
+	li a0, 59
+	li a1, 10
+	jal draw_point
+	j .skip_erase
+.erase12:
+	li a0, 59
+	li a1,  8
+	jal draw_point
+	j .skip_erase
+.erase11:
+	li a0, 59
+	li a1,  6
+	jal draw_point
+	j .skip_erase
+.erase10:
+	li a0, 56
+	li a1, 24
+	jal draw_point
+	j .skip_erase
+.erase9:
+	li a0, 56
+	li a1, 22
+	jal draw_point
+	j .skip_erase
+.erase8:
+	li a0, 56
+	li a1, 20
+	jal draw_point
+	j .skip_erase
+.erase7:
+	li a0, 56
+	li a1, 18
+	jal draw_point
+	j .skip_erase
+.erase6:
+	li a0, 56
+	li a1, 16
+	jal draw_point
+	j .skip_erase
+.erase5:
+	li a0, 56
+	li a1, 14
+	jal draw_point
+	j .skip_erase
+.erase4:
+	li a0, 56
+	li a1, 12
+	jal draw_point
+	j .skip_erase
+.erase3:
+	li a0, 56
+	li a1, 10
+	jal draw_point
+	j .skip_erase
+.erase2:
+	li a0, 56
+	li a1,  8
+	jal draw_point
+	j .skip_erase
+.erase1:
+	li a0, 56
+	li a1,  6
+	jal draw_point
+
+.skip_erase:
+    # 3) Guardar el nuevo valor
+    la   t0, contador_tanques
+    sw   t3, 0(t0)
+
+    
+    lw   ra, 0(sp)
+    addi sp, sp,  4
+    jr   ra
+
+
 draw_win:
 	jal clear_board
 	addi sp, sp, -4
