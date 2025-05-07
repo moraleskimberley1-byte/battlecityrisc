@@ -334,7 +334,7 @@ new_round:
 	jal draw_life
 	jal draw_aguila
 	
-	
+	li s10, 0
 	li s11, 1
 	
 	
@@ -359,8 +359,6 @@ new_round:
 nivel2:
 	
 	jal clear_board
-	#jal draw_level2_screen
-	#jal clear_board
 	jal barreras_laterales
 	jal draw_tilesBrick2
 	jal draw_tilesMetal2
@@ -368,6 +366,8 @@ nivel2:
 	jal draw_tanks
 	jal draw_life
 	jal draw_aguila
+	
+	li s11, 1
 	
 	lw a0, player_x
 	lw a1, player_y
@@ -384,7 +384,6 @@ nivel2:
 #level 3
 nivel3:
 	jal clear_board
-	#jal draw_level3_screen
 	jal draw_tilesBrick3
 	jal draw_tilesMetal3
 	jal draw_tilesBosque2
@@ -392,6 +391,8 @@ nivel3:
 	jal barreras_laterales
 	jal draw_life
 	jal draw_tanks
+	
+	li s11, 1
 	
 	lw a0, player_x
 	lw a1, player_y
@@ -448,6 +449,14 @@ genpup:
 	j pugen
 
 blackout:
+
+addi s10,s10,1
+li t3, 21
+beq s10,t3,nivel2
+li t3, 42
+beq s10,t3,nivel3
+
+li t2,20
 	li t1,1
 	beq t6,t1, .bas
 	li t1,2
@@ -457,18 +466,29 @@ blackout:
 	li t1,4
 	beq t6,t1, .pup
 	
-
+	
+	
 	.bas:
-	#j genbasico
+	blt s11,t2, genbasico
+	li s2, 1    # x = 5
+	li s3, 1    # y = 5
 	j .Bcontinue
+	
 	.fas:
-	#j genrapido
+	blt s11,t2, genrapido
+	li s4, 1    # x = 5
+	li s5, 1    # y = 5
 	j .Fcontinue
+	
 	.pow:
-	#j genpow
+	blt s11,t2, genpow
+	li a5, 1    # x = 5
+	li a6, 1    # y = 5
 	j .Pcontinue
 	.pup:
-	#j genpup
+	blt s11,t2, genpup
+	li s8, 50    # x = 5
+	li s9, 5    # y = 5
 	j .Ucontinue
 	
 		
@@ -504,7 +524,7 @@ move_basic_enemy_randomized:
     
 	    # Generar número random entre 1 y 4
 	    li a0, 0
-	    li a1, 15
+	    li a1, 20
 	    li a7, 42
 	    ecall            # Resultado en a0
 	
@@ -708,7 +728,7 @@ move_fast_enemy_randomized:
     
 	    # Generar número random entre 1 y 4
 	    li a0, 0
-	    li a1, 12
+	    li a1, 15
 	    li a7, 42
 	    ecall            # Resultado en a0
 	
@@ -911,7 +931,7 @@ move_power_enemy_randomized:
     
 	    # Generar número random entre 1 y 4
 	    li a0, 0
-	    li a1, 15
+	    li a1, 20
 	    li a7, 42
 	    ecall            # Resultado en a0
 	
@@ -1115,7 +1135,7 @@ move_powerup_enemy_randomized:
     
 	    # Generar número random entre 1 y 4
 	    li a0, 0
-	    li a1, 12
+	    li a1, 18
 	    li a7, 42
 	    ecall            # Resultado en a0
 	
@@ -1313,17 +1333,17 @@ main_game_loop:
 		    
 		   
 		    
-		    #orda 1
-		    li t1, 1
-		    li t2, 2
-		    li t3, 3
-		    li t4, 4
-		    beq s11, t1, genbasico
+		
+		li t1, 1
+		beq s11, t1, genbasico
 		bgen:
+		li t2, 2
 		beq s11,t2,genrapido
 		rgen:
+		li t3, 3
 		beq s11,t3,genpow
 		pgen:
+		li t4, 4
 		beq s11,t4,genpup
 		pugen:
 		
