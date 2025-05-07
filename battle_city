@@ -340,9 +340,7 @@ new_round:
 	li a0, 3
 	sw a0, contador_vidas, t2
 	
-	la t0, nivel
-	li t1, 1
-	sw t1, 0(t0)
+	
 	
 	
 	la t1, bullet_active
@@ -363,6 +361,7 @@ new_round:
 	jal draw_life
 	jal draw_aguila
 	
+	li s10,0
 	li s11, 1
 	
 	lw a0, player_x
@@ -382,14 +381,11 @@ new_round:
 	
 #level 2
 nivel2:
-	li a0, 3
-	sw a0, contador_vidas, t2
+	
 	
 	jal clear_board
 	
-	la t0, nivel
-	li t1, 2
-	sw t1, 0(t0)
+	
 	
 	la t0, contador_tanques
 	li t1, 20
@@ -409,6 +405,8 @@ nivel2:
 	jal draw_life
 	jal draw_aguila
 	
+	li s11,1
+	
 	lw a0, player_x
 	lw a1, player_y
 	lw a2, color_red
@@ -424,16 +422,13 @@ nivel2:
 #level 3
 nivel3:
 
-	li a0, 3
-	sw a0, contador_vidas, t2
+	
 	
 	jal clear_board
 	jal draw_level_screen3
 	jal clear_board
 	
-	la t0, nivel
-	li t1, 3
-	sw t1, 0(t0)
+	
 	
 	la t0, contador_tanques
 	li t1, 20
@@ -450,6 +445,8 @@ nivel3:
 	jal barreras_laterales
 	jal draw_life
 	jal draw_tanks
+	
+	li s11,1
 	
 	lw a0, player_x
 	lw a1, player_y
@@ -1435,29 +1432,24 @@ main_game_loop:
 	
 		jal barreras_laterales
 		
-		#orda 1
 		li t1, 1
-		li t2, 2
-		li t3, 3
-		li t4, 4
 		beq s11, t1, genbasico
-
 		bgen:
-			beq s11,t2,genrapido
+		li t2, 2
+		beq s11,t2,genrapido
 		rgen:
-			beq s11,t3,genpow
+		li t3, 3
+		beq s11,t3,genpow
 		pgen:
-			beq s11,t4,genpup
-		pugen:
+		
 		
 		
 		generados:
-			jal move_basic_enemy_randomized
-			jal move_fast_enemy_randomized
-			jal move_power_enemy_randomized
-			jal move_powerup_enemy_randomized
-			
-			jal move_bullet
+		jal move_basic_enemy_randomized
+		jal move_fast_enemy_randomized
+		jal move_power_enemy_randomized
+		jal move_powerup_enemy_randomized
+		jal move_bullet
 		
 		#movimiento player
 		lw a0, player_x
@@ -2977,7 +2969,7 @@ check_bullet_collision:
     		.left_bullet_collision_enemy:
     			lw a0, bullet_x
     			lw a1, bullet_y
-    			addi a1, a1, -1
+    			addi a0, a0, -1
     			lw a2, color_black
     			jal draw_point
     			
@@ -2991,7 +2983,7 @@ check_bullet_collision:
     		.left_bullet_collision_powerup:
     			lw a0, bullet_x
     			lw a1, bullet_y
-    			addi a1, a1, -1
+    			addi a0, a0, -1
     			lw a2, color_black
     			jal draw_point
     			
@@ -3223,9 +3215,10 @@ check_bullet_collision:
     		.right_bullet_collision_enemy:
     			lw a0, bullet_x
     			lw a1, bullet_y
-    			addi a1, a1, 1
+    			addi a0, a0, 1
     			lw a2, color_black
     			jal draw_point
+    			
     			
     			la t0, bullet_active
 			sw zero, 0(t0)
@@ -3237,7 +3230,7 @@ check_bullet_collision:
     		.right_bullet_collision_powerup:
     			lw a0, bullet_x
     			lw a1, bullet_y
-    			addi a1, a1, 1
+    			addi a0, a0, 1
     			lw a2, color_black
     			jal draw_point
     			
